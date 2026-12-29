@@ -19,7 +19,7 @@ jobs:
           node-version: '18'
 
       - name: Install dependencies
-        run: npm install ssh2-sftp-client pg
+        run: npm install ssh2-sftp-client@9.0.3 pg
 
       - name: Run sync script
         env:
