@@ -97,21 +97,39 @@ async function syncGame(sftp, pg, game) {
         }
     }
 
+    // Helper: Get raw group name
     const gName = c => groups[String(c)]?.analyticsData || `Unknown_${c}`;
 
+    // --- NEW HELPER: Get Clean Group Name for Songs ---
+    // This strips "_EVENT" or "(EVENT)" so songs merge into the main deck
+    function getSongGroupName(groupCode) {
+        const rawName = gName(groupCode);
+        let cleanName = rawName;
+        
+        // Remove _EVENT or (EVENT) suffixes
+        if (cleanName.toUpperCase().includes('_EVENT')) {
+            cleanName = cleanName.replace(/_EVENT/gi, '').trim();
+        } else if (cleanName.toUpperCase().includes('(EVENT)')) {
+            cleanName = cleanName.replace(/\(EVENT\)/gi, '').trim();
+        }
+        
+        return cleanName;
+    }
+
     // === Filter EVENT groups (Only for Groups and Birthdays CSVs) ===
+    // We still want to hide these from the deck selector and birthday list
     const validGroupCodes = new Set();
     for (const [code, g] of Object.entries(groups)) {
         const name = g.analyticsData || '';
         if (name.toUpperCase().includes('(EVENT)') || name.toUpperCase().includes('_EVENT')) {
-            continue; // Skip EVENT groups
+            continue; // Skip EVENT groups for the deck selector
         }
         if (g.displayEndAt) continue; // Skip deprecated groups
         validGroupCodes.add(String(code));
     }
 
     // === songs.csv ===
-    // NOTE: We do NOT filter by validGroupCodes here. We want ALL songs, even if they belong to an EVENT group.
+    // NOTE: We use getSongGroupName() here to merge event songs into the main group
     let sCsv = 'group,name,duration,hard,normal,easy,monthly,releaseDate,from,to,members\n';
     const validSongs = Object.values(songs)
         .filter(s => !s.isHidden) 
@@ -134,7 +152,7 @@ async function syncGame(sftp, pg, game) {
             to = msToMMDD(k + 3 * 864e5);
         }
         sCsv += [
-            escapeCSV(gName(s.groupData)),
+            escapeCSV(getSongGroupName(s.groupData)), // <--- CHANGED: Uses clean name now
             escapeCSV(s.analyticsData),
             durationMap[String(s.code)] || '',
             s.hardPatternCount || 0,
