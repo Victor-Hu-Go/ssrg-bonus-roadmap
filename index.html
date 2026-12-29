@@ -1,0 +1,2487 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSRG Bonus Display</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        }
+        // Apply dark mode right away to avoid flash if saved
+        if (localStorage.getItem('ssm_dark_mode') === 'true' || 
+           (!('ssm_dark_mode' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Custom sleek scrollbars */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        .dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* Inner scrollbars for song lists */
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; }
+        
+        /* Stacked & Week Glows */
+        .stacked-glow {
+            background: linear-gradient(145deg, #fdf2f8 0%, #ffffff 100%);
+            border-left: 3px solid #ec4899;
+        }
+        .dark .stacked-glow {
+            background: linear-gradient(145deg, #311024 0%, #0f172a 100%);
+            border-left: 3px solid #f472b6;
+        }
+        
+        .current-week-glow {
+            border: 2px solid #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+        .dark .current-week-glow {
+            border: 2px solid #818cf8;
+            box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.15);
+        }
+
+        .fsp-rainbow {
+            background: linear-gradient(90deg, 
+                rgba(255,0,0,0.08), rgba(255,165,0,0.08), rgba(255,255,0,0.08), 
+                rgba(0,128,0,0.08), rgba(0,255,255,0.08), rgba(0,0,255,0.08), 
+                rgba(128,0,128,0.08));
+            background-size: 400% 100%;
+            animation: rainbowShift 6s ease infinite;
+            /* Border color is now handled by the parent class */
+        }
+        .dark .fsp-rainbow {
+            background: linear-gradient(90deg, 
+                rgba(255,0,0,0.15), rgba(255,165,0,0.15), rgba(255,255,0,0.15), 
+                rgba(0,128,0,0.15), rgba(0,255,255,0.15), rgba(0,0,255,0.15), 
+                rgba(128,0,128,0.15));
+            background-size: 400% 100%;
+        }
+        @keyframes rainbowShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .fsp-badge {
+            font-size: 9px;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 4px;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+        .fsp-badge.wl { background: #6366f1; color: white; }
+        .fsp-badge.sl { background: #ec4899; color: white; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 min-h-screen lg:h-screen flex flex-col lg:overflow-hidden transition-colors duration-200">
+
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0 px-6 py-4 flex flex-col sm:flex-row justify-between items-center z-10 relative shadow-sm transition-colors duration-200">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                SSRG Bonus Roadmap
+            </h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 font-medium mt-1">Rolling Bonus Engine & Score Calculator</p>
+            <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1">Credits: ddm135_aut / dBot</p>
+            <a href="https://docs.google.com/spreadsheets/d/1GQC_BxWaVVqjlVI4msw4ny3DslzK3ozvlztWenkx2C4/edit?usp=sharing" target="_blank" rel="noopener noreferrer" class="text-[11px] text-indigo-500 dark:text-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-300 hover:underline font-medium mt-0.5 inline-block">Data source & updates ↗</a>
+        </div>
+
+        <div class="mt-3 sm:mt-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+
+            <!-- 2x2 control grid -->
+            <div class="grid grid-cols-2 gap-2 flex-1 sm:flex-none">
+                <select id="game-selector" onchange="switchGame(this.value)"
+                    class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 w-full">
+                </select>
+
+                <button id="dark-mode-toggle" onclick="toggleDarkMode()"
+                    class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors w-full">
+                    🌙 Dark Mode
+                </button>
+
+                <div class="flex items-center justify-between gap-2 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 w-full">
+                    <span>Live Theme</span>
+                    <input type="text" id="live-theme-input" value="0" oninput="handleLiveThemeInput(this)"
+                        class="w-16 bg-transparent border-b border-slate-300 dark:border-slate-600 focus:outline-none text-center font-mono font-bold">
+                </div>
+
+                <div id="db-status" class="text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-center">
+                    Syncing Databases...
+                </div>
+            </div>
+
+            <!-- Clock -->
+            <div class="flex items-center bg-slate-50 dark:bg-slate-800 px-3 py-2 sm:px-4 rounded-xl border border-slate-200 dark:border-slate-700">
+                <div class="mr-2 sm:mr-3 text-right">
+                    <p class="text-[9px] sm:text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">KST Server Time</p>
+                    <p id="kst-date-display" class="text-[11px] sm:text-sm font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Syncing...</p>
+                </div>
+                <div class="h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center animate-pulse text-indigo-600 dark:text-indigo-400">⏱</div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto lg:overflow-hidden p-4 sm:p-6 mx-auto w-full max-w-[1600px] flex flex-col lg:flex-row gap-6">
+        <aside class="w-full lg:w-80 flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden shrink-0 lg:h-full transition-colors duration-200 max-h-[60vh] lg:max-h-none">
+            <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/50">
+                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-200">My R50/R99 Decks</h2>
+                <div class="flex items-center gap-2">
+                    <span id="deck-count" class="text-xs font-bold bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 px-2.5 py-1 rounded-full">0</span>
+                    <button id="deck-toggle-btn" onclick="toggleDeckList()" aria-expanded="true"
+                        class="w-7 h-7 flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 active:scale-90 transition-transform">
+                        <svg id="deck-toggle-icon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="px-3 py-2 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 z-10">
+                <div class="relative">
+                    <input type="text" id="deck-search" onkeyup="filterDecks()" onfocus="ensureDeckListOpen()" placeholder="Search groups..." class="w-full pl-8 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 dark:text-slate-300 transition-colors placeholder-slate-400 dark:placeholder-slate-500">
+                    <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                        <span class="text-slate-400 dark:text-slate-500 text-xs">🔍</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="deck-selector" class="flex-1 overflow-y-auto max-h-[240px] lg:max-h-none p-2 space-y-0.5">
+                <div class="flex items-center justify-center h-full text-sm text-slate-400">Loading databases...</div>
+            </div>
+
+            <div id="deck-footer" class="p-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-center flex justify-between">
+                <button onclick="selectAll()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 transition-colors py-1 px-2">Select All</button>
+                <button onclick="clearPreferences()" class="text-xs font-semibold text-rose-500 dark:text-rose-400 hover:text-rose-600 transition-colors py-1 px-2">Reset</button>
+            </div>
+        </aside>
+
+        <section class="flex-1 flex flex-col h-full overflow-hidden space-y-6">
+            <section class="flex-1 flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 relative transition-colors duration-200 overflow-hidden lg:h-full min-h-[500px]">
+                <div class="p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50 flex flex-col lg:flex-row justify-between items-start lg:items-center z-10 gap-3">
+                    <h2 id="agenda-title" class="text-base font-bold text-slate-800 dark:text-slate-200">Next 4 Weeks</h2>
+                    
+                    <div class="w-full lg:w-auto">
+                        <select id="mode-select" onchange="setMode(this.value)"
+                            class="w-full lg:w-auto px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                            <option value="weeks4">📅 4 Weeks</option>
+                            <option value="weeks52">🗓️ 52 Weeks</option>
+                            <option value="quarterly">📊 Quarterly</option>
+                            <option value="songlist">🌈 FSP Tracker</option>
+                            <option value="calculator">🧮 Score Calculator</option>
+                            <option value="fodder">🔧 Fodder Planner</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div id="calendar-container" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/30 dark:bg-transparent">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Data Sources
+        let CURRENT_GAME = localStorage.getItem('ssm_current_game') || 'SM'; // Default to SM
+
+        const GAMES_CONFIG = {
+            'SM':        { label: 'SMTOWN (Global)', folder: 'SM' },
+            'SMTOWN':    { label: 'SMTOWN (JP)',     folder: 'SMTOWN' },
+            'JYP':       { label: 'JYP (Global)',    folder: 'JYP' },
+            'JYPNATION': { label: 'JYP (JP)',        folder: 'JYPNATION' },
+            'ATZ':       { label: 'ATEEZ',           folder: 'ATZ' },
+            'BL':        { label: 'The Black Label', folder: 'BL' },
+            'SC':        { label: 'STAYC / HIGHUP',  folder: 'SC' },
+            'SS':        { label: 'Starship',        folder: 'SS' },
+            'W1':        { label: 'Wake One',        folder: 'W1' }
+        };
+
+        const GITHUB_USER = 'Victor-Hu-Go'; 
+        const GITHUB_REPO = 'ssrg-bonus-roadmap';
+
+        let SONGS_CSV_URL = '';
+        let BDAYS_CSV_URL = '';
+        let GROUPS_CSV_URL = '';
+
+        // Dynamic URLs based on selected game
+        function updateGameUrls(gameCode) {
+            const folder = GAMES_CONFIG[gameCode].folder;
+            const base = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/main/data/${folder}`;
+            SONGS_CSV_URL = `${base}/songs.csv`;
+            BDAYS_CSV_URL = `${base}/birthdays.csv`;
+            GROUPS_CSV_URL = `${base}/groups.csv`;
+        }
+
+        // Initialize URLs
+        updateGameUrls(CURRENT_GAME);
+
+        const SCORES_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSx7QNMZfWZRPR57-YV3BjNi90_KY-BF-LF2pgpuSHUotyydN4Q2C3M4OcPKI4LliZ4vw-8LMKkkiA7/pub?gid=525401055&single=true&output=csv';
+        const FODDER_SUCCESS_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSx7QNMZfWZRPR57-YV3BjNi90_KY-BF-LF2pgpuSHUotyydN4Q2C3M4OcPKI4LliZ4vw-8LMKkkiA7/pub?gid=1828774133&single=true&output=csv';
+        const FODDER_AVG_RAW_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSx7QNMZfWZRPR57-YV3BjNi90_KY-BF-LF2pgpuSHUotyydN4Q2C3M4OcPKI4LliZ4vw-8LMKkkiA7/pub?gid=610441655&single=true&output=csv';
+        
+        const FODDER_SUCCESS_R50_URL = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/main/fodder_success_r50.csv`;
+        const FODDER_AVG_RAW_R50_URL = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/main/fodder_avg_raw_r50.csv`;
+                
+        let upgradeDataR50 = {}; 
+        let FODDER_MODE = localStorage.getItem('ssm_fodder_mode') || 'R99'; 
+
+        // Add the R50 Guide
+        const CLASSIC_GUIDE_R50 = {
+            'R1':  { options: ['C1'], default: 'C1' },
+            'R11': { options: ['B1'], default: 'B1' },
+            'R26': { options: ['B5', 'A1'], default: 'B5' },
+            'R31': { options: ['A1'], default: 'A1' },
+            'R41': { options: ['S1'], default: 'S1' },
+            'R46': { options: ['R1'], default: 'R1' }
+        }; 
+
+        // Globals
+        let songData = [];
+        let bdayData = [];
+        let scoresLookup = {};
+        let groupCardCounts = {};
+        let groupTypes = {};
+        let uniqueGroups = [];
+        let calendarWeeks = [];
+        let collapsedCards = new Set(); // Tracks which group cards are collapsed
+        let collapsedWeeks = new Set(); // Tracks which week cards are collapsed
+        let collapsedQuarters = new Set();
+        let collapsedSongGroups = new Set();
+        let selectedGroups = loadSelectedGroups();
+        let currentMode = 'weeks4'; // 'weeks4', 'weeks52', 'quarterly', 'songlist'
+        let kstTodayDate;
+        let kstNow; // Stores exact current KST time for hour/minute calculations
+        let upgradeData = {}; // { target: { material: { success, avgRaw, avgDisc } } }
+        let cardRanks = [];   // List of all card names (C1, R91, etc.)
+        let fodderPlans = []; // { id, target, material, qty }
+        let fspData = {}; // { "Artist - Song": { weekly: bool, superstar: bool } }
+        let liveThemeBonus = 0;
+        let CALC_MODE = 'R99'; // 'R99' or 'R50'
+
+        // Color palette for differentiating albums/eras
+        const ALBUM_PALETTE = [
+            { border: 'border-indigo-500', bg: 'bg-indigo-500/10' },   // Default/1st Album
+            { border: 'border-pink-500', bg: 'bg-pink-500/10' },       // 2nd Album
+            { border: 'border-amber-500', bg: 'bg-amber-500/10' },     // 3rd Album
+            { border: 'border-emerald-500', bg: 'bg-emerald-500/10' }, // 4th Album
+            { border: 'border-cyan-500', bg: 'bg-cyan-500/10' },       // 5th Album
+            { border: 'border-violet-500', bg: 'bg-violet-500/10' }    // 6th Album
+        ];
+        
+        function updateDarkModeButton() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const btn = document.getElementById('dark-mode-toggle');
+            if(btn) btn.innerHTML = isDark ? '☀️ Light Mode' : '🌙 Dark Mode';
+        }
+        
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            localStorage.setItem('ssm_dark_mode', isDark);
+            updateDarkModeButton();
+        }
+
+        // 1. Game Switcher Logic
+        function switchGame(gameCode) {
+            if (!GAMES_CONFIG[gameCode]) return;
+            CURRENT_GAME = gameCode;
+            localStorage.setItem('ssm_current_game', gameCode);
+            
+            // Update Dropdown UI
+            const selector = document.getElementById('game-selector');
+            if (selector) selector.value = gameCode;
+
+            // Update URLs and Reset Data
+            updateGameUrls(gameCode);
+            songData = [];
+            bdayData = [];
+            groupCardCounts = {};
+            groupTypes = {};
+            uniqueGroups = [];
+            selectedGroups = loadSelectedGroups(); // Load decks for THIS game
+            
+            // Clear UI and Reload
+            document.getElementById('calendar-container').innerHTML = '<div class="p-4 text-center text-slate-500">Loading ' + GAMES_CONFIG[gameCode].label + '...</div>';
+            document.getElementById('deck-selector').innerHTML = '<div class="flex items-center justify-center h-full text-sm text-slate-400">Loading databases...</div>';
+            
+            bootApp();
+        }
+
+        function initGameSelector() {
+            const selector = document.getElementById('game-selector');
+            if (!selector) return;
+            selector.innerHTML = Object.keys(GAMES_CONFIG).map(code => 
+                `<option value="${code}" ${code === CURRENT_GAME ? 'selected' : ''}>${GAMES_CONFIG[code].label}</option>`
+            ).join('');
+        }
+
+        // 2. Updated Storage Functions (Game-Specific)
+        function loadSelectedGroups() {
+            try {
+                // KEY CHANGE: Added _${CURRENT_GAME}
+                const raw = JSON.parse(localStorage.getItem(`ssm_r99_decks_${CURRENT_GAME}`) || '[]');
+                if (!Array.isArray(raw)) return [];
+                return raw.map(item => (typeof item === 'string' ? item : item?.name)).filter(Boolean);
+            } catch (error) { return []; }
+        }
+
+        function saveSelectedGroups() {
+            // KEY CHANGE: Added _${CURRENT_GAME}
+            localStorage.setItem(`ssm_r99_decks_${CURRENT_GAME}`, JSON.stringify(selectedGroups));
+        }
+
+        function loadFSPData() {
+            try {
+                fspData = JSON.parse(localStorage.getItem(`ssm_fsp_data_${CURRENT_GAME}`) || '{}');
+            } catch (e) { fspData = {}; }
+        }
+
+        function saveFSPData() {
+            localStorage.setItem(`ssm_fsp_data_${CURRENT_GAME}`, JSON.stringify(fspData));
+        }
+
+        // 3. Live Theme Logic (Per Game)
+        function loadLiveTheme() {
+            const v = parseInt(localStorage.getItem(`ssm_live_theme_${CURRENT_GAME}`) || '0', 10);
+            liveThemeBonus = isNaN(v) ? 0 : v;
+            const inp = document.getElementById('live-theme-input');
+            if (inp) inp.value = liveThemeBonus;
+        }
+
+        function formatNumberWithCommas(x) {
+            return x.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        }
+
+        function handleLiveThemeInput(input) {
+            // Remove commas to get raw number
+            let rawVal = input.value.replace(/,/g, '');
+            // Allow empty or valid numbers
+            if (rawVal === '' || !isNaN(rawVal)) {
+                // Format with commas for display
+                input.value = rawVal ? formatNumberWithCommas(rawVal) : '';
+                // Save the raw number
+                setLiveThemeScore(rawVal ? parseInt(rawVal, 10) : 0);
+            }
+        }
+
+        function setLiveThemeScore(val) {
+            liveThemeBonus = Math.max(0, val || 0);
+            localStorage.setItem(`ssm_live_theme_${CURRENT_GAME}`, String(liveThemeBonus));
+            if (currentMode === 'weeks4' || currentMode === 'weeks52') updateDisplayMode();
+        }
+
+        function getReleaseTimestamp(dateStr) {
+            if (!dateStr) return 0;
+            let d = new Date(dateStr);
+            if (!isNaN(d.getTime())) return d.getTime();
+            
+            // Fallback for MM-DD-YYYY formats that some browsers struggle with
+            const parts = dateStr.split(/[-/]/);
+            if (parts.length === 3) {
+                if (parts[0].length === 4) d = new Date(parts[0], parts[1]-1, parts[2]); 
+                else d = new Date(parts[2], parts[0]-1, parts[1]); 
+                if (!isNaN(d.getTime())) return d.getTime();
+            }
+            return 0;
+        }
+
+        function sortByReleaseDate(a, b) {
+            return getReleaseTimestamp(b.releaseDate) - getReleaseTimestamp(a.releaseDate);
+        }
+
+        function fspKey(song) { return `${song.group} - ${song.name}`; }
+
+        function toggleFSP(song, mode) {
+            const key = fspKey(song);
+            if (!fspData[key]) fspData[key] = { weekly: false, superstar: false };
+            fspData[key][mode] = !fspData[key][mode];
+            saveFSPData();
+            // Re-render whatever is currently visible
+            if (currentMode === 'songlist') renderFSPTracker();
+            else if (currentMode === 'weeks4' || currentMode === 'weeks52') renderCalendarList();
+        }
+
+        function isFSP(song, mode) {
+            const key = fspKey(song);
+            return fspData[key] && fspData[key][mode];
+        }
+
+        function isFSPAny(song) {
+            const key = fspKey(song);
+            return fspData[key] && (fspData[key].weekly || fspData[key].superstar);
+        }
+
+        function groupDeckType(groupName) {
+            return groupTypes[groupName] || 'group';
+        }
+
+        function getDeckBonusPerBirthday(deckType) {
+            switch (deckType) {
+                case 'solo': return 6;
+                case 'duo': return 4;
+                case 'group':
+                default: return 2;
+            }
+        }
+
+        function getDeckTypeLabel(deckType) {
+            if (deckType === 'solo') return 'Solo';
+            if (deckType === 'duo') return 'Duo';
+            return 'Group';
+        }
+
+        function calculateProjectedScore(cardCount, bonusPercent) {
+            let baseScore = scoresLookup[cardCount] ? scoresLookup[cardCount][1] : 0;
+            return Math.floor(baseScore * (1 + (bonusPercent / 100)) + liveThemeBonus);
+        }
+
+        function parseCSV(text) {
+            const rows = [];
+            let row = [];
+            let inQuote = false;
+            let value = "";
+            for (let i = 0; i < text.length; i++) {
+                const char = text[i];
+                if (inQuote) {
+                    if (char === '"') {
+                        if (i + 1 < text.length && text[i+1] === '"') { value += '"'; i++; } 
+                        else { inQuote = false; }
+                    } else { value += char; }
+                } else {
+                    if (char === '"') { inQuote = true; }
+                    else if (char === ',') { row.push(value.trim()); value = ""; }
+                    else if (char === '\n' || char === '\r') {
+                        row.push(value.trim()); rows.push(row); row = []; value = "";
+                        if (char === '\r' && text[i+1] === '\n') i++; 
+                    } else { value += char; }
+                }
+            }
+            if (value || row.length > 0) { row.push(value.trim()); rows.push(row); }
+            return rows;
+        }
+
+        function updateKSTClock() {
+            const now = new Date();
+            const options = {
+                timeZone: 'Asia/Seoul',
+                weekday: 'short',
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            };
+            document.getElementById('kst-date-display').innerText = now.toLocaleString('en-US', options);
+        }
+
+        function initKSTCalendar() {
+            // Calculate KST directly from UTC offset (KST = UTC+9)
+            const now = new Date();
+            const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+            const kst = new Date(utc + (3600000 * 9));
+            
+            kstNow = new Date(kst);
+            kstTodayDate = new Date(kst.getFullYear(), kst.getMonth(), kst.getDate());
+            
+            // Start the live clock
+            updateKSTClock();
+            if (window.kstClockInterval) clearInterval(window.kstClockInterval);
+            window.kstClockInterval = setInterval(updateKSTClock, 1000);
+
+            const leagueNow = new Date(kst.getTime() - (2 * 60 * 60 * 1000));
+            const leagueTodayDate = new Date(leagueNow.getFullYear(), leagueNow.getMonth(), leagueNow.getDate());
+
+            calendarWeeks = [];
+            let currentWeekStart = new Date(leagueTodayDate);
+            let dayOfWeek = currentWeekStart.getDay();
+            let diffToMonday = currentWeekStart.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
+
+            currentWeekStart.setDate(diffToMonday);
+            const totalWeeks = (currentMode === 'weeks52') ? 52 : 4;
+
+            for (let i = 0; i < totalWeeks; i++) {
+                let weekEnd = new Date(currentWeekStart);
+                weekEnd.setDate(weekEnd.getDate() + 6); 
+                
+                calendarWeeks.push({
+                    index: i,
+                    isCurrentWeek: (leagueTodayDate >= currentWeekStart && leagueTodayDate <= weekEnd),
+                    start: new Date(currentWeekStart),
+                    end: new Date(weekEnd),
+                    groupMap: {},
+                    maxScore_5: 0,
+                    maxScore_8: 0
+                });
+                currentWeekStart.setDate(currentWeekStart.getDate() + 7);
+            }
+        }
+
+        function getEventRanges(fromStr, toStr, targetYear, applyMondayShift = true) {
+            if (!fromStr || !toStr || !fromStr.includes('-') || !toStr.includes('-')) return [];
+            let [fM, fD] = fromStr.split('-').map(Number);
+            let [tM, tD] = toStr.split('-').map(Number);
+            let ranges = [];
+            let yearsToCheck = [targetYear - 1, targetYear, targetYear + 1];
+            for (let y of yearsToCheck) {
+                let start = new Date(y, fM - 1, fD);
+                let end = new Date(y, tM - 1, tD);
+                if (end < start) { end.setFullYear(y + 1); }
+                if (applyMondayShift && start.getDay() === 1) { start.setDate(start.getDate() - 1); }
+                ranges.push({ start, end });
+            }
+            return ranges;
+        }
+
+        function formatCountdown(targetDate, referenceDate) {
+            const diff = targetDate - referenceDate;
+            if (diff <= 0) return "0m";
+            
+            const totalMinutes = Math.floor(diff / (1000 * 60));
+            const days = Math.floor(totalMinutes / 1440);
+            const hours = Math.floor((totalMinutes % 1440) / 60);
+            const mins = totalMinutes % 60;
+            
+            if (days > 0) {
+                // More than a day: show days and hours
+                return `${days}d ${hours}h`;
+            } else {
+                // Less than a day: show hours and minutes
+                return `${hours}h ${mins}m`;
+            }
+        }
+
+        function getEventTimer(fromStr, toStr) {
+            if (!fromStr || !toStr) return '';
+            const now = kstNow || new Date();
+            const msPerDay = 1000 * 60 * 60 * 24;
+            
+            // Get the relevant date range for the current year
+            const ranges = getEventRanges(fromStr, toStr, kstTodayDate.getFullYear(), false);
+            let relevantRange = null;
+            
+            // 1. Check if currently active
+            for (let r of ranges) {
+                const endOfDay = new Date(r.end.getTime() + msPerDay);
+                if (now >= r.start && now < endOfDay) {
+                    relevantRange = r;
+                    break;
+                }
+            }
+            
+            // 2. If not active, find the closest upcoming range
+            if (!relevantRange) {
+                let minDiff = Infinity;
+                for (let r of ranges) {
+                    if (r.start > now) {
+                        let diff = r.start - now;
+                        if (diff < minDiff) { minDiff = diff; relevantRange = r; }
+                    }
+                }
+            }
+            
+            if (!relevantRange) return '';
+
+            const start = relevantRange.start;
+            const end = new Date(relevantRange.end.getTime() + msPerDay);
+            
+            const isEnded = now >= end;
+            const isUpcoming = now < start;
+            const isActive = !isEnded && !isUpcoming;
+
+            let targetDate = null;
+            let type = ''; 
+            
+            if (isActive) {
+                targetDate = end;
+                type = 'end';
+            } else if (isUpcoming) {
+                // SMART VISIBILITY: Only show if starting within 48 hours
+                const hoursUntil = (start - now) / (1000 * 60 * 60);
+                if (hoursUntil > 168) return ''; 
+                targetDate = start;
+                type = 'start';
+            } else {
+                return ''; // Ended, don't show timer
+            }
+
+            // Calculate time difference
+            const diff = targetDate - now;
+            if (diff <= 0) return '';
+            
+            const totalMins = Math.floor(diff / (1000 * 60));
+            const days = Math.floor(totalMins / 1440);
+            const hours = Math.floor((totalMins % 1440) / 60);
+            const mins = totalMins % 60;
+            
+            let timeStr = days > 0 ? `${days}d ${hours}h` : `${hours}h ${mins}m`;
+            
+            // Styling
+            let colorClass = type === 'end' ? 'text-emerald-500 dark:text-emerald-400' : 'text-amber-500 dark:text-amber-400';
+            let icon = type === 'end' ? '🔥' : '⏳';
+            
+            return `<span class="text-[9px] font-mono font-bold ${colorClass} ml-2 shrink-0 whitespace-nowrap">${icon} ${timeStr}</span>`;
+        }
+
+        function getBonusTimelineBadge(events, today, deckType = 'group') {
+            if (!events || events.length === 0) return '';
+            const msPerDay = 1000 * 60 * 60 * 24;
+            const bdayBonus = getDeckBonusPerBirthday(deckType);
+            const now = kstNow || new Date(); // Use exact KST time
+
+            const selectedRanges = [];
+            events.forEach(evt => {
+                const ranges = getEventRanges(evt.from, evt.to, today.getFullYear(), false);
+                let best = null, bestDist = Infinity;
+                ranges.forEach(r => {
+                    let dist;
+                    // Adjust end date to be end-of-day for distance calculation
+                    // so we don't think it ended at 00:01am on the last day
+                    const effectiveEnd = new Date(r.end.getTime() + msPerDay - 1); 
+                    
+                    if (now >= r.start && now <= effectiveEnd) dist = 0;
+                    else if (now < r.start) dist = (r.start - now) / msPerDay;
+                    else dist = (now - effectiveEnd) / msPerDay;
+                    
+                    if (dist < bestDist || (dist === bestDist && r.start > now && best && best.start <= now)) {
+                        bestDist = dist; best = { start: r.start, end: r.end, type: evt.type };
+                    }
+                });
+                if (best) selectedRanges.push(best);
+            });
+            if (selectedRanges.length === 0) return '';
+
+            const minStart = new Date(Math.min(...selectedRanges.map(r => r.start)));
+            // Max end needs to include the full last day
+            const maxEnd = new Date(Math.max(...selectedRanges.map(r => r.end)) + msPerDay); 
+            
+            const dayBonus = [];
+            // Loop through days. Note: maxEnd is now start of next day, so loop covers the full last day
+            for (let d = new Date(minStart); d < maxEnd; d = new Date(d.getTime() + msPerDay)) {
+                let bdays = 0, songs = 0;
+                selectedRanges.forEach(r => {
+                    // Check if day 'd' is within range (treating range end as inclusive day)
+                    const rEndFullDay = new Date(r.end.getTime() + msPerDay);
+                    if (d >= r.start && d < rEndFullDay) { r.type === 'bday' ? bdays++ : songs++; }
+                });
+                dayBonus.push({ date: new Date(d), bonus: (bdays * bdayBonus) + (songs > 0 ? 3 : 0) });
+            }
+
+            const upcoming = dayBonus.filter(x => x.date >= today && x.bonus > 0);
+            if (upcoming.length === 0) {
+                const lastActive = dayBonus.filter(x => x.bonus > 0);
+                // Calculate days ago based on the last active day
+                const lastActiveDate = lastActive.length ? lastActive[lastActive.length - 1].date : today;
+                const daysAgo = Math.floor((today - lastActiveDate) / msPerDay);
+                return `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700 ml-2">✅ Ended ${daysAgo}d ago</span>`;
+            }
+            
+            const maxUpcoming = Math.max(...upcoming.map(x => x.bonus));
+            const peakDays = upcoming.filter(x => x.bonus === maxUpcoming);
+            const windowStart = peakDays[0].date;
+            const windowEnd = peakDays[peakDays.length - 1].date;
+
+            // For "Ends in", we want to count down to the END of the windowEnd day
+            // So we add 1 day to windowEnd for the target time
+            const countdownTargetEnd = new Date(windowEnd.getTime() + msPerDay);
+
+            // Dynamic formatting based on time remaining
+            if (windowStart > now) {
+                return `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800 ml-2">⏳ Starts in ${formatCountdown(windowStart, now)}</span>`;
+            } else if (countdownTargetEnd > now) {
+                return `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 ml-2">🔥 Ends in ${formatCountdown(countdownTargetEnd, now)}</span>`;
+            } else {
+                // Fallback
+                const daysAgo = Math.floor((now - countdownTargetEnd) / msPerDay);
+                return `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700 ml-2">✅ Ended ${daysAgo}d ago</span>`;
+            }
+        }
+
+        function eventOverlapsWeek(fromStr, toStr, weekStart, weekEnd) {
+            let ranges = getEventRanges(fromStr, toStr, weekStart.getFullYear());
+            for (let r of ranges) {
+                if (r.start <= weekEnd && r.end >= weekStart) return true;
+            }
+            return false;
+        }
+
+        function isDateInEvent(date, fromStr, toStr) {
+            let ranges = getEventRanges(fromStr, toStr, date.getFullYear());
+            for (let r of ranges) {
+                if (date >= r.start && date <= r.end) return true;
+            }
+            return false;
+        }
+
+        function isEventEnded(fromStr, toStr, periodStart, periodEnd) {
+            let ranges = getEventRanges(fromStr, toStr, periodStart.getFullYear());
+            let activeRange = ranges.find(r => r.start <= periodEnd && r.end >= periodStart);
+            if (activeRange) {
+                return activeRange.end < kstTodayDate;
+            }
+            return false;
+        }
+
+        let fspViewMode = localStorage.getItem('ssm_fsp_view') || 'grouped'; // 'grouped' or 'flat'
+        let fspSearchQuery = '';
+
+        function renderFSPTracker() {
+            const container = document.getElementById('calendar-container');
+            container.innerHTML = '';
+
+            // Build sorted song list
+            const allSongs = [...songData].sort((a, b) => {
+                if (a.group !== b.group) return a.group.localeCompare(b.group);
+                return sortByReleaseDate(a, b); // Newest songs on top
+            });
+
+            // Calculate Totals
+            let totalWL = 0, totalSL = 0;
+            allSongs.forEach(s => {
+                if (isFSP(s, 'weekly')) totalWL++;
+                if (isFSP(s, 'superstar')) totalSL++;
+            });
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'max-w-5xl mx-auto w-full space-y-4';
+
+            // 1. Build Header (Only built once)
+            wrapper.innerHTML = `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sticky top-0 z-10">
+                    <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between mb-3">
+                        <h2 class="text-lg font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                            <span>🌈</span> FSP Tracker
+                            <span class="text-xs font-normal text-slate-500">(${allSongs.length} songs)</span>
+                        </h2>
+                        <div class="flex flex-wrap gap-2 justify-end">
+                            <button id="btn-view-grouped" onclick="setFSPView('grouped')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${fspViewMode === 'grouped' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}">By Artist</button>
+                            <button id="btn-view-flat" onclick="setFSPView('flat')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${fspViewMode === 'flat' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}">All Songs</button>
+                            
+                            <div class="w-px h-6 bg-slate-300 dark:bg-slate-700 mx-1 hidden sm:block"></div>
+                            <button onclick="fspAllGlobal()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-200 dark:hover:bg-emerald-900/50 transition-colors" title="Mark all visible songs as FSP'd">✅ FSP All</button>
+                            <button onclick="resetAllGlobal()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-400 hover:bg-rose-200 dark:hover:bg-rose-900/50 transition-colors" title="Reset all visible songs">❌ Reset All</button>
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <input type="text" id="fsp-search" value="${fspSearchQuery}" placeholder="Search artist or song name..." 
+                            oninput="updateFSPSearch(this.value)"
+                            class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 dark:text-slate-300">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <span class="text-slate-400">🔍</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-4 text-xs font-bold mt-3 pt-3 border-t border-slate-200 dark:border-slate-700">
+                        <span id="fsp-total-wl" class="text-indigo-600 dark:text-indigo-400">🏆 WL (Weekly League): ${totalWL}</span>
+                        <span id="fsp-total-sl" class="text-pink-600 dark:text-pink-400">⭐ SL (SuperStar League): ${totalSL}</span>
+                    </div>
+                </div>
+                <div id="fsp-list" class="pb-20"></div>
+            `;
+            container.appendChild(wrapper);
+
+            // 2. Build List
+            renderFSPList();
+        }
+
+        function renderFSPList() {
+            const listEl = document.getElementById('fsp-list');
+            if (!listEl) return;
+            listEl.innerHTML = '';
+
+            const allSongs = [...songData].sort((a, b) => {
+                if (a.group !== b.group) return a.group.localeCompare(b.group);
+                return sortByReleaseDate(a, b);
+            });
+
+            const query = fspSearchQuery.toLowerCase().trim();
+            const filtered = query 
+                ? allSongs.filter(s => s.group.toLowerCase().includes(query) || s.name.toLowerCase().includes(query))
+                : allSongs;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="text-center text-slate-500 py-8">No songs match your search.</div>`;
+                return;
+            }
+
+            if (fspViewMode === 'grouped') {
+                const groups = {};
+                filtered.forEach(s => {
+                    if (!groups[s.group]) groups[s.group] = [];
+                    groups[s.group].push(s);
+                });
+                Object.keys(groups).sort().forEach(artist => {
+                    listEl.appendChild(buildArtistBlock(artist, groups[artist]));
+                });
+            } else {
+                filtered.forEach(s => listEl.appendChild(buildSongRow(s)));
+            }
+        }
+
+        function updateFSPSearch(val) {
+            fspSearchQuery = val;
+            renderFSPList(); // ONLY updates the list, keeping the search bar focused!
+        }
+
+        function toggleFSPByRow(btn, group, name) {
+            const song = songData.find(s => s.group === group && s.name === name);
+            if (!song) return;
+
+            const key = fspKey(song);
+            if (!fspData[key]) fspData[key] = { weekly: false, superstar: false };
+            
+            const wl = fspData[key].weekly;
+            const sl = fspData[key].superstar;
+            
+            if (!wl && !sl) fspData[key].weekly = true;
+            else if (wl && !sl) fspData[key].superstar = true;
+            else if (wl && sl) fspData[key].weekly = false;
+            else if (!wl && sl) fspData[key].superstar = false;
+            
+            saveFSPData();
+
+            let newTotalWL = 0, newTotalSL = 0;
+            songData.forEach(s => {
+                if (isFSP(s, 'weekly')) newTotalWL++;
+                if (isFSP(s, 'superstar')) newTotalSL++;
+            });
+            const wlEl = document.getElementById('fsp-total-wl');
+            const slEl = document.getElementById('fsp-total-sl');
+            if (wlEl) wlEl.innerText = `🏆 WL (Weekly League): ${newTotalWL}`;
+            if (slEl) slEl.innerText = `⭐ SL (SuperStar League): ${newTotalSL}`;
+
+            // Instant DOM Update for the Row
+            const row = btn.closest('.flex.items-center.gap-2'); 
+            const newWl = fspData[key].weekly;
+            const newSl = fspData[key].superstar;
+            const anyFSP = newWl || newSl;
+
+            if (anyFSP) row.classList.add('fsp-rainbow');
+            else row.classList.remove('fsp-rainbow');
+
+            btn.innerText = anyFSP ? '✓ FSP' : 'FSP';
+            if (anyFSP) {
+                btn.className = "text-xs font-bold px-2 py-1 rounded border transition-colors bg-emerald-500/20 border-emerald-500 text-emerald-600 dark:text-emerald-400";
+            } else {
+                btn.className = "text-xs font-bold px-2 py-1 rounded border transition-colors bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500";
+            }
+
+            const badgeContainer = row.querySelector('.flex.items-center.gap-2.flex-wrap');
+            badgeContainer.querySelectorAll('.fsp-badge').forEach(el => el.remove());
+            if (newWl) badgeContainer.insertAdjacentHTML('beforeend', '<span class="fsp-badge wl">WL</span>');
+            if (newSl) badgeContainer.insertAdjacentHTML('beforeend', '<span class="fsp-badge sl">SL</span>');
+
+            // Instant DOM Update for the Artist Counter
+            const artistBlock = btn.closest('.bg-white.dark\\:bg-slate-900.rounded-2xl');
+            if (artistBlock) {
+                const counterEl = artistBlock.querySelector('.text-xs.text-slate-500');
+                const titleEl = artistBlock.querySelector('.font-bold.text-slate-800');
+                if (counterEl && titleEl) {
+                    const artistName = titleEl.innerText;
+                    const artistSongs = songData.filter(s => s.group === artistName);
+                    const fspCount = artistSongs.filter(s => isFSPAny(s)).length;
+                    counterEl.innerText = `(${fspCount}/${artistSongs.length} FSP'd)`;
+                }
+            }
+
+            // Update other views if active
+            if (currentMode === 'weeks4' || currentMode === 'weeks52') renderCalendarList();
+            if (currentMode === 'quarterly') processQuarterly();
+        }
+
+        // --- Global Actions ---
+        function fspAllGlobal() {
+            // Apply to currently filtered/visible songs
+            const query = fspSearchQuery.toLowerCase().trim();
+            const targetSongs = query 
+                ? songData.filter(s => s.group.toLowerCase().includes(query) || s.name.toLowerCase().includes(query))
+                : songData;
+
+            targetSongs.forEach(s => {
+                const key = fspKey(s);
+                if (!fspData[key]) fspData[key] = { weekly: false, superstar: false };
+                fspData[key].weekly = true; // Mark as WL by default
+            });
+            saveFSPData();
+            renderFSPTracker();
+            if (currentMode === 'weeks4' || currentMode === 'weeks52') renderCalendarList();
+            if (currentMode === 'quarterly') processQuarterly();
+        }
+
+        function resetAllGlobal() {
+            const query = fspSearchQuery.toLowerCase().trim();
+            const targetSongs = query 
+                ? songData.filter(s => s.group.toLowerCase().includes(query) || s.name.toLowerCase().includes(query))
+                : songData;
+
+            targetSongs.forEach(s => {
+                const key = fspKey(s);
+                if (fspData[key]) {
+                    fspData[key].weekly = false;
+                    fspData[key].superstar = false;
+                }
+            });
+            saveFSPData();
+            renderFSPTracker();
+            if (currentMode === 'weeks4' || currentMode === 'weeks52') renderCalendarList();
+            if (currentMode === 'quarterly') processQuarterly();
+        }
+
+        // --- Per-Group Actions ---
+        function fspAllGroup(artist) {
+            const targetSongs = songData.filter(s => s.group === artist);
+            targetSongs.forEach(s => {
+                const key = fspKey(s);
+                if (!fspData[key]) fspData[key] = { weekly: false, superstar: false };
+                fspData[key].weekly = true;
+            });
+            saveFSPData();
+            renderFSPTracker();
+            if (currentMode === 'weeks4' || currentMode === 'weeks52') renderCalendarList();
+            if (currentMode === 'quarterly') processQuarterly();
+        }
+
+        function resetAllGroup(artist) {
+            const targetSongs = songData.filter(s => s.group === artist);
+            targetSongs.forEach(s => {
+                const key = fspKey(s);
+                if (fspData[key]) {
+                    fspData[key].weekly = false;
+                    fspData[key].superstar = false;
+                }
+            });
+            saveFSPData();
+            renderFSPTracker();
+            if (currentMode === 'weeks4' || currentMode === 'weeks52') renderCalendarList();
+            if (currentMode === 'quarterly') processQuarterly();
+        }
+
+        function setFSPView(mode) {
+            fspViewMode = mode;
+            localStorage.setItem('ssm_fsp_view', mode);
+            renderFSPTracker();
+        }
+
+        function buildArtistBlock(artist, songs) {
+            const block = document.createElement('div');
+            block.className = 'bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden mb-4';
+
+            const fspCount = songs.filter(s => isFSPAny(s)).length;
+            const total = songs.length;
+            const safeArtist = artist.replace(/'/g, "\\'").replace(/[^a-zA-Z0-9]/g, '');
+            
+            // Auto-expand if user is actively searching, otherwise default to closed
+            const isSearching = fspSearchQuery.trim().length > 0;
+            const chevronRotation = isSearching ? '0deg' : '-90deg';
+            const hiddenClass = isSearching ? '' : 'hidden';
+
+            block.innerHTML = `
+                <div class="flex items-center justify-between px-4 py-3 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center gap-2 cursor-pointer flex-1" onclick="toggleArtistBlock('${safeArtist}')">
+                        <button onclick="event.stopPropagation(); showGroupInfo('${artist.replace(/'/g, "\\'")}')" class="text-slate-400 hover:text-indigo-500 transition-colors" title="Group info">ℹ️</button>
+                        <span class="font-bold text-slate-800 dark:text-slate-200">${artist}</span>
+                        <span class="text-xs text-slate-500">(${fspCount}/${total} FSP'd)</span>
+                        <svg id="artist-chevron-${safeArtist}" class="w-4 h-4 text-slate-400 transition-transform ml-auto sm:ml-0" style="transform: rotate(${chevronRotation});" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                    <div class="flex gap-2 ml-2">
+                        <button onclick="fspAllGroup('${artist.replace(/'/g, "\\'")}')" class="text-[10px] font-bold px-2 py-1 rounded bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-200 transition-colors">✅ FSP</button>
+                        <button onclick="resetAllGroup('${artist.replace(/'/g, "\\'")}')" class="text-[10px] font-bold px-2 py-1 rounded bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-400 hover:bg-rose-200 transition-colors">❌ Reset</button>
+                    </div>
+                </div>
+                <div id="artist-songs-${safeArtist}" class="divide-y divide-slate-100 dark:divide-slate-800 ${hiddenClass}"></div>
+            `;
+
+            const songsContainer = block.querySelector(`#artist-songs-${safeArtist}`);
+            songs.forEach(s => songsContainer.appendChild(buildSongRow(s)));
+            return block;
+        }
+
+        function toggleArtistBlock(artist) {
+            const id = artist.replace(/[^a-zA-Z0-9]/g, '');
+            const el = document.getElementById(`artist-songs-${id}`);
+            const chevron = document.getElementById(`artist-chevron-${id}`);
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+                chevron.style.transform = 'rotate(0deg)';
+            } else {
+                el.classList.add('hidden');
+                chevron.style.transform = 'rotate(-90deg)';
+            }
+        }
+
+        function buildSongRow(song) {
+            const row = document.createElement('div');
+            const wlDone = isFSP(song, 'weekly');
+            const slDone = isFSP(song, 'superstar');
+            const anyFSP = wlDone || slDone;
+
+            row.className = `flex items-center gap-2 px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors ${anyFSP ? 'fsp-rainbow' : ''}`;
+            row.innerHTML = `
+                <div class="flex-1 min-w-0 cursor-pointer" onclick="showSongDetails('${song.group.replace(/'/g, "\\'")}', '${song.name.replace(/'/g, "\\'")}')">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm font-medium text-slate-800 dark:text-slate-200 truncate">${song.name}</span>
+                        ${wlDone ? '<span class="fsp-badge wl">WL</span>' : ''}
+                        ${slDone ? '<span class="fsp-badge sl">SL</span>' : ''}
+                    </div>
+                    <div class="text-[10px] text-slate-500">${song.duration} · ${song.from} to ${song.to}</div>
+                </div>
+                <button onclick="toggleFSPByRow(this, '${song.group.replace(/'/g, "\\'")}', '${song.name.replace(/'/g, "\\'")}')" 
+                    class="text-xs font-bold px-2 py-1 rounded border transition-colors ${anyFSP ? 'bg-emerald-500/20 border-emerald-500 text-emerald-600 dark:text-emerald-400' : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500'}">
+                    ${anyFSP ? '✓ FSP' : 'FSP'}
+                </button>
+            `;
+            return row;
+        }
+
+        function showGroupInfo(group) {
+            const members = bdayData.filter(b => b.group === group);
+            const uniqueMembers = [...new Map(members.map(m => [m.name, m])).values()];
+
+            const overlay = document.createElement('div');
+            overlay.className = 'fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4';
+            overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+
+            const memberList = uniqueMembers.length 
+                ? uniqueMembers.map(m => `
+                    <li class="py-2 border-b border-slate-100 dark:border-slate-800 last:border-0 flex flex-col sm:flex-row justify-between items-start sm:items-center text-sm gap-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-slate-700 dark:text-slate-300 font-medium">🎂 ${m.name}</span>
+                            <span class="text-[10px] text-slate-400 font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">Bday: ${m.bday || 'N/A'}</span>
+                        </div>
+                        <span class="text-xs font-mono text-slate-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-2 py-0.5 rounded">Bonus: ${m.from} - ${m.to}</span>
+                    </li>`).join('')
+                : '<li class="text-slate-500 italic py-2">No birthday data available</li>';
+
+            overlay.innerHTML = `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-lg font-bold text-slate-800 dark:text-slate-200">${group}</h3>
+                        <button onclick="this.closest('.fixed').remove()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl leading-none">×</button>
+                    </div>
+                    <div class="text-xs text-slate-500 uppercase font-bold mb-2">Members & Birthdays</div>
+                    <ul class="space-y-1">${memberList}</ul>
+                    <div class="mt-4 text-[10px] text-slate-400 text-right italic">* Dates shown are MM-DD</div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+        }
+
+        function showSongDetails(group, name) {
+            const song = songData.find(s => s.group === group && s.name === name);
+            if (!song) return;
+
+            const overlay = document.createElement('div');
+            overlay.className = 'fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4';
+            overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+
+            const wlDone = isFSP(song, 'weekly');
+            const slDone = isFSP(song, 'superstar');
+
+            overlay.innerHTML = `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-800 dark:text-slate-200">${song.name}</h3>
+                            <p class="text-sm text-indigo-600 dark:text-indigo-400 font-semibold">${song.group}</p>
+                        </div>
+                        <button onclick="this.closest('.fixed').remove()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl leading-none">×</button>
+                    </div>
+                    
+                    <div class="space-y-3 text-sm">
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="bg-slate-50 dark:bg-slate-800 rounded-lg p-2">
+                                <div class="text-[10px] text-slate-500 uppercase font-bold">Easy</div>
+                                <div class="font-bold text-slate-800 dark:text-slate-200">${song.easyHits || '—'}</div>
+                            </div>
+                            <div class="bg-slate-50 dark:bg-slate-800 rounded-lg p-2">
+                                <div class="text-[10px] text-slate-500 uppercase font-bold">Normal</div>
+                                <div class="font-bold text-slate-800 dark:text-slate-200">${song.normalHits || '—'}</div>
+                            </div>
+                            <div class="bg-slate-50 dark:bg-slate-800 rounded-lg p-2">
+                                <div class="text-[10px] text-slate-500 uppercase font-bold">Hard</div>
+                                <div class="font-bold text-slate-800 dark:text-slate-200">${song.hardHits || '—'}</div>
+                            </div>
+                        </div>
+                        
+                        ${song.monthlyScore ? `<div class="bg-indigo-500/10 rounded-lg p-2 text-center">
+                            <div class="text-[10px] text-indigo-600 dark:text-indigo-400 uppercase font-bold">Monthly Score</div>
+                            <div class="font-bold text-indigo-700 dark:text-indigo-300">${song.monthlyScore}</div>
+                        </div>` : ''}
+                        
+                        <div class="flex justify-between text-slate-600 dark:text-slate-400 border-t border-slate-200 dark:border-slate-700 pt-2">
+                            <span>Duration</span><span class="font-mono font-bold">${song.duration}</span>
+                        </div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-400">
+                            <span>Released</span><span class="font-bold">${song.releaseDate} <span class="text-[9px] text-slate-400 font-normal">(MM-DD)</span></span>
+                        </div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-400">
+                            <span>Bonus Period</span><span class="font-bold">${song.from} → ${song.to} <span class="text-[9px] text-slate-400 font-normal">(MM-DD)</span></span>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 pt-4 border-t border-slate-200 dark:border-slate-700 flex gap-2">
+                        <button onclick="toggleFSPModal(this, '${group.replace(/'/g, "\\'")}', '${name.replace(/'/g, "\\'")}', 'weekly')" 
+                            class="flex-1 py-2 rounded-lg text-xs font-bold transition-colors ${wlDone ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}">
+                            ${wlDone ? '✓ ' : ''}Weekly League
+                        </button>
+                        <button onclick="toggleFSPModal(this, '${group.replace(/'/g, "\\'")}', '${name.replace(/'/g, "\\'")}', 'superstar')" 
+                            class="flex-1 py-2 rounded-lg text-xs font-bold transition-colors ${slDone ? 'bg-pink-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}">
+                            ${slDone ? '✓ ' : ''}Superstar League
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+        }
+
+        function toggleFSPModal(btn, group, name, mode) {
+            const song = songData.find(s => s.group === group && s.name === name);
+            if (!song) return;
+            toggleFSP(song, mode);
+            // Refresh the modal to show the updated button state
+            const overlay = btn.closest('.fixed');
+            if (overlay) { overlay.remove(); showSongDetails(group, name); }
+        }
+
+        async function bootApp() {
+            initKSTCalendar();
+            updateDarkModeButton();
+            loadLiveTheme();
+            loadFodderPrefs();
+            loadFSPData();
+            
+            try {
+                const fetches = [
+                    fetch(SONGS_CSV_URL).then(r => r.text()),
+                    fetch(BDAYS_CSV_URL).then(r => r.text()),
+                    fetch(SCORES_CSV_URL).then(r => r.text()),
+                    fetch(FODDER_SUCCESS_URL).then(r => r.text()),
+                    fetch(FODDER_AVG_RAW_URL).then(r => r.text()),
+                    fetch(GROUPS_CSV_URL).then(r => r.text()),
+                    fetch(FODDER_SUCCESS_R50_URL).then(r => r.text()),
+                    fetch(FODDER_AVG_RAW_R50_URL).then(r => r.text())
+                ];
+                const results = await Promise.allSettled(fetches);
+
+                if (results[0].status === 'fulfilled') {
+                // Inside bootApp(), where you parse results[0] (Songs)
+                songData = parseCSV(results[0].value).slice(1).filter(r => r.length >= 6 && r[0]).map(row => {
+                    return {
+                        type: 'song',
+                        group: row[0],
+                        name: row[1],
+                        duration: row[2],
+                        hardHits: parseInt(row[3]) || 0,
+                        normalHits: parseInt(row[4]) || 0,
+                        easyHits: parseInt(row[5]) || 0,
+                        monthlyScore: row[6] || '',
+                        releaseDate: row[7],
+                        from: row[8],
+                        to: row[9],
+                        members: row[10] || ''
+                    };
+                });
+            }
+                if (results[1].status === 'fulfilled') {
+                    // Inside bootApp(), where you parse results[1] (Birthdays)
+                    bdayData = parseCSV(results[1].value).slice(1).filter(r => r.length >= 4 && r[0]).map(row => ({
+                        type: 'bday',
+                        group: row[0],
+                        name: row[1],
+                        bday: row[2],
+                        from: row[3],
+                        to: row[4],
+                        bonusBirthdayUse: row[5] === 'true' // NEW: Boolean flag
+                    }));
+                }
+                if (results[2].status === 'fulfilled') {
+                    parseCSV(results[2].value).slice(1).forEach(row => {
+                        let cards = parseInt(row[0]);
+                        if (!isNaN(cards)) scoresLookup[cards] = row.map(val => parseInt(String(val).replace(/,/g, '')) || 0);
+                    });
+                }
+
+                // Parse R99 Fodder (Results 3 & 4)
+                if (results[3].status === 'fulfilled' && results[4].status === 'fulfilled') {
+                    processUpgradeData(results[3].value, results[4].value, upgradeData);
+                }
+                // Parse R50 Fodder (Results 6 & 7)
+                if (results[6] && results[6].status === 'fulfilled' && results[7] && results[7].status === 'fulfilled') {
+                    processUpgradeData(results[6].value, results[7].value, upgradeDataR50);
+                }
+
+                // Groups is now at index 5
+                if (results[5] && results[5].status === 'fulfilled') {
+                    parseCSV(results[5].value).slice(1).forEach(row => {
+                        if (row[0] && row[1]) groupCardCounts[row[0].trim()] = parseInt(row[1]) || 3;
+                        if (row[0] && row[2]) groupTypes[row[0].trim()] = row[2].trim().toLowerCase();
+                    });
+                }
+
+                const allGroups = [...songData.map(s => s.group), ...bdayData.map(b => b.group)];
+                uniqueGroups = [...new Set(allGroups)].sort((a, b) => a.localeCompare(b));
+
+                document.getElementById('db-status').innerText = `Synced: ${songData.length + bdayData.length} Events`;
+                renderDeckSelector();
+                applyDeckListState();
+                updateDisplayMode();
+            } catch (error) {
+                console.error("Database sync failed:", error);
+                document.getElementById('db-status').innerText = "Sync Failed - Check URLs";
+            }
+        }
+
+        function processCalendar() {
+            document.getElementById('deck-count').innerText = selectedGroups.length;
+            if (selectedGroups.length > 0) {
+                const selectedGroupNames = new Set(selectedGroups);
+                const activeEvents = [...songData, ...bdayData].filter(e => selectedGroupNames.has(e.group));
+                
+                activeEvents.forEach(evt => {
+                    calendarWeeks.forEach(week => {
+                        if (eventOverlapsWeek(evt.from, evt.to, week.start, week.end)) {
+                            if (!week.groupMap[evt.group]) {
+                                week.groupMap[evt.group] = { songs: [], bdays: [], deckType: groupDeckType(evt.group) };
+                            }
+                            if (evt.type === 'song') week.groupMap[evt.group].songs.push(evt);
+                            if (evt.type === 'bday') week.groupMap[evt.group].bdays.push(evt);
+                        }
+                    });
+                });
+
+                calendarWeeks.forEach(week => {
+                    Object.values(week.groupMap).forEach(g => { g.songs.sort(sortByReleaseDate); });
+                    
+                    let allWeeklyGroupScores = [];
+                    selectedGroups.forEach(groupName => {
+                        const cards = groupCardCounts[groupName] || 3;
+                        let maxDailyBonus = 0;
+                        let isStacked = false;
+                        
+                        if (week.groupMap[groupName]) {
+                            const g = week.groupMap[groupName];
+                            for (let d = 0; d < 7; d++) {
+                                let currentDay = new Date(week.start);
+                                currentDay.setDate(currentDay.getDate() + d);
+                                
+                                // 1. Find Active Birthdays for this Group Today (Must be enabled)
+                                const activeBdays = g.bdays.filter(b => 
+                                    isDateInEvent(currentDay, b.from, b.to) && 
+                                    (b.bonusBirthdayUse === true || b.bonusBirthdayUse === 'true')
+                                );
+                                
+                                // 2. Find Active Songs Today
+                                const activeSongs = g.songs.filter(s => isDateInEvent(currentDay, s.from, s.to));
+                                
+                                let bestDailyBonus = 0;
+                                let isStackedToday = false;
+
+                                if (activeSongs.length > 0) {
+                                    // 3. Check each song to see if it contains a birthday member
+                                    activeSongs.forEach(song => {
+                                        const membersList = song.members ? song.members.split(',').map(m => m.trim()) : [];
+                                        let matchingBdays = 0;
+                                        
+                                        activeBdays.forEach(bday => {
+                                            if (membersList.includes(bday.name)) {
+                                                matchingBdays++;
+                                            }
+                                        });
+                                        
+                                        // 3% for song bonus + (matching bdays * deck multiplier)
+                                        let potentialBonus = 3 + (matchingBdays * getDeckBonusPerBirthday(g.deckType));
+                                        
+                                        if (potentialBonus > bestDailyBonus) {
+                                            bestDailyBonus = potentialBonus;
+                                            isStackedToday = (matchingBdays > 0);
+                                        }
+                                    });
+                                }
+                                
+                                if (bestDailyBonus > maxDailyBonus) {
+                                    maxDailyBonus = bestDailyBonus;
+                                    isStacked = isStackedToday;
+                                }
+                            }
+                            g.totalBonusPercent = maxDailyBonus;
+                            g.isStacked = isStacked;
+                            g.projectedScore = calculateProjectedScore(cards, maxDailyBonus);
+                            allWeeklyGroupScores.push({ group: groupName, score: g.projectedScore });
+                        } else {
+                            allWeeklyGroupScores.push({ group: groupName, score: calculateProjectedScore(cards, 0) });
+                        }
+                    });
+                    
+                    // Sorting logic remains the same...
+                    allWeeklyGroupScores.sort((a, b) => {
+                        if (b.score !== a.score) return b.score - a.score;
+                        return a.group.localeCompare(b.group);
+                    });
+                    week.maxScore_5 = allWeeklyGroupScores.slice(0, 5).reduce((sum, item) => sum + item.score, 0);
+                    week.maxScore_8 = allWeeklyGroupScores.slice(0, 8).reduce((sum, item) => sum + item.score, 0);
+
+                    allWeeklyGroupScores.slice(0, 8).forEach(item => {
+                        if (!week.groupMap[item.group]) {
+                            week.groupMap[item.group] = {
+                                songs: [], bdays: [], deckType: groupDeckType(item.group),
+                                totalBonusPercent: 0, isStacked: false, projectedScore: item.score, isFiller: true
+                            };
+                        }
+                    });
+                });
+            }
+            renderCalendarList();
+        }
+
+        function renderCalendarList() {
+            const container = document.getElementById('calendar-container');
+            container.innerHTML = '';
+            
+            const dateFormat = { month: 'short', day: 'numeric' };
+
+            calendarWeeks.forEach(week => {
+                const dateStr = `${week.start.toLocaleDateString('en-US', dateFormat)} to ${week.end.toLocaleDateString('en-US', dateFormat)}`;
+                const groupsActive = Object.keys(week.groupMap).sort((a, b) => {
+                    const scoreA = week.groupMap[a].projectedScore;
+                    const scoreB = week.groupMap[b].projectedScore;
+                    if (scoreB !== scoreA) return scoreB - scoreA; // Highest score first
+                    return a.localeCompare(b);                     // Alphabetical tiebreaker
+                });
+                const card = document.createElement('div');
+                const isWeekCollapsed = collapsedWeeks.has(week.index);
+
+                if (groupsActive.length === 0) {
+                    card.className = `p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 flex flex-col sm:flex-row justify-between items-start sm:items-center opacity-70 ${week.isCurrentWeek ? 'ring-2 ring-indigo-500 ring-offset-1 opacity-100 bg-white dark:bg-slate-900' : ''}`;
+                    card.innerHTML = `
+                        <div class="font-semibold text-slate-500 dark:text-slate-400 text-sm flex items-center w-full justify-between">
+                            <div class="flex items-center">
+                                ${week.isCurrentWeek ? '<span class="bg-indigo-600 text-white text-[10px] px-2 py-0.5 rounded-md mr-2 uppercase">Now</span>' : `<span class="w-6 text-xs text-slate-400 dark:text-slate-500 mr-2">W${week.index + 1}</span>`}
+                                <span>${dateStr}</span>
+                            </div>
+                            <button onclick="toggleWeekCollapse(${week.index})" class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                                <svg id="week-icon-${week.index}" class="w-4 h-4 text-slate-400 transition-transform duration-200" style="transform: ${isWeekCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                        </div>
+                        <div id="week-content-${week.index}" class="flex items-center gap-4 mt-2 sm:mt-0 w-full ${isWeekCollapsed ? 'hidden' : ''}">
+                            ${selectedGroups.length > 0 ? `
+                                <div class="text-right">
+                                    <span class="text-[9px] text-slate-400 uppercase font-bold tracking-wider block leading-none">Top 5 Baseline</span>
+                                    <span class="text-sm font-bold text-slate-500 dark:text-slate-300">${week.maxScore_5.toLocaleString()}</span>
+                                </div>
+                            ` : ''}
+                            <div class="text-xs text-slate-400 mt-1 sm:mt-0 font-medium bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">No active bonuses</div>
+                        </div>
+                    `;
+                } else {
+                    const topGroup = groupsActive[0];
+                    const isBestWeekStacked = week.groupMap[topGroup].isStacked;
+                    
+                    card.className = `p-4 rounded-xl border ${isBestWeekStacked ? 'stacked-glow' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 shadow-sm'} ${week.isCurrentWeek ? 'current-week-glow' : ''}`;
+                    
+                    let html = `
+                        <div class="flex flex-col sm:flex-row justify-between sm:items-center mb-3 border-b border-slate-100 dark:border-slate-800 pb-2 gap-2">
+                            <div class="font-bold text-slate-800 dark:text-slate-200 text-sm flex items-center">
+                                ${week.isCurrentWeek ? '<span class="bg-indigo-600 text-white text-[10px] px-2 py-0.5 rounded-md mr-2 uppercase tracking-wide">This Week</span>' : `<span class="w-6 text-xs text-slate-400 font-normal mr-2">W${week.index + 1}</span>`}
+                                <span>${dateStr}</span>
+                            </div>
+                            <div class="flex items-center gap-4 sm:gap-6 text-slate-500 dark:text-slate-400">
+                                <div class="text-left sm:text-right">
+                                    <span class="text-[9px] uppercase font-bold tracking-wider block leading-none mb-0.5">Top 5 Max Potential</span>
+                                    <span class="text-sm font-bold text-emerald-600 dark:text-emerald-400">${week.maxScore_5.toLocaleString()}</span>
+                                </div>
+                                <div class="text-left sm:text-right hidden sm:block">
+                                    <span class="text-[9px] uppercase font-bold tracking-wider block leading-none mb-0.5">Top 8 Max Potential</span>
+                                    <span class="text-sm font-bold text-emerald-600 dark:text-emerald-400">${week.maxScore_8.toLocaleString()}</span>
+                                </div>
+                                <button onclick="toggleWeekCollapse(${week.index})" class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors ml-2">
+                                    <svg id="week-icon-${week.index}" class="w-4 h-4 text-slate-400 transition-transform duration-200" style="transform: ${isWeekCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="week-content-${week.index}" class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start ${isWeekCollapsed ? 'hidden' : ''}">
+                    `;
+
+                    groupsActive.forEach(groupName => {
+                        const g = week.groupMap[groupName];
+                        const isStacked = g.isStacked;
+                        const isFiller = g.isFiller;
+                        
+                        let todaySongs = 0;
+                        let todayBdays = 0;
+                        g.songs.forEach(evt => { if (isDateInEvent(kstTodayDate, evt.from, evt.to)) todaySongs++; });
+                        g.bdays.forEach(evt => { if (isDateInEvent(kstTodayDate, evt.from, evt.to)) todayBdays++; });
+                        const todayBonus = (todayBdays * getDeckBonusPerBirthday(g.deckType)) + (todaySongs > 0 ? 3 : 0);
+                        
+                        const badgeClass = isStacked ? 'bg-pink-100 dark:bg-pink-900/50 text-pink-700 dark:text-pink-400' : (isFiller ? 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400' : 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300');
+                        
+                        let bonusDisplay = '';
+                        if (todayBonus > 0 && todayBonus < g.totalBonusPercent) {
+                            bonusDisplay = `
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[11px] font-bold ${badgeClass} px-2 py-0.5 rounded line-through opacity-50">+${g.totalBonusPercent}%</span>
+                                    <span class="text-[11px] font-bold ${badgeClass} px-2 py-0.5 rounded">+${todayBonus}%</span>
+                                </div>
+                            `;
+                        } else {
+                            bonusDisplay = `<span class="text-[11px] font-bold ${badgeClass} px-2 py-0.5 rounded">+${g.totalBonusPercent}%</span>`;
+                        }
+
+                        const cardId = `card-content-${week.index}-${groupName.replace(/[^a-zA-Z0-9]/g, '')}`;
+                        const isCardCollapsed = collapsedCards.has(groupName);
+                        const uniqueReleaseDates = [...new Set(g.songs.map(s => s.releaseDate).filter(Boolean))];
+                        const dateColorMap = {};
+                        uniqueReleaseDates.forEach((date, index) => {
+                            dateColorMap[date] = ALBUM_PALETTE[index % ALBUM_PALETTE.length];
+                        });
+
+                        html += `
+                            <div class="bg-slate-50 dark:bg-slate-800/80 rounded-lg p-3 border ${isStacked ? 'border-pink-200 dark:border-pink-800 bg-pink-50/30 dark:bg-pink-900/20' : 'border-slate-100 dark:border-slate-700'} ${isFiller ? 'opacity-70 grayscale-[30%]' : ''}">
+                                <div class="flex justify-between items-start mb-2">
+                                    <div class="flex-1">
+                                        <h4 class="font-bold text-sm ${isStacked ? 'text-pink-700 dark:text-pink-400' : 'text-indigo-900 dark:text-indigo-300'} flex items-center flex-wrap gap-y-1 justify-between w-full">
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <span>${groupName}</span>
+                                                ${getBonusTimelineBadge(g.songs.concat(g.bdays), kstTodayDate, g.deckType)}
+                                            </div>
+                                            <button onclick="toggleCardCollapse(${week.index}, '${groupName}')" class="ml-auto w-6 h-6 flex items-center justify-center rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                                                <svg id="icon-${cardId}" class="w-4 h-4 text-slate-400 transition-transform duration-200" style="transform: ${isCardCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
+                                            </button>
+                                        </h4>
+                                        <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">${getDeckTypeLabel(g.deckType)} Deck ${isFiller ? '<span class="lowercase normal-case ml-1 text-slate-400 dark:text-slate-500">(Top 8 Filler)</span>' : ''}</div>
+                                    </div>
+                                    <div class="text-right ml-2">
+                                        ${bonusDisplay}
+                                        <div class="text-[10px] font-bold text-slate-500 mt-1">${g.projectedScore.toLocaleString()}</div>
+                                    </div>
+                                </div>
+                                <div id="${cardId}" class="space-y-1.5 mt-1.5 ${isCardCollapsed ? 'hidden' : ''}">
+                                    ${isFiller ? `<p class="text-[10px] text-slate-400 dark:text-slate-500 italic pl-1 mb-1">Baseline score used for weekly league.</p>` : ''}
+                                    ${g.songs.map(s => {
+                                        let ended = isEventEnded(s.from, s.to, week.start, week.end);
+                                        const songColor = dateColorMap[s.releaseDate] || ALBUM_PALETTE[0];
+                                        const timerHtml = ended ? '' : getEventTimer(s.from, s.to);
+
+                                        // FSP Integration (Rainbow only, no badges)
+                                        const rainbowCls = (isFSP(s, 'weekly') || isFSP(s, 'superstar')) ? 'fsp-rainbow' : '';
+
+                                        return `<div class="flex justify-between items-center border-l-4 ${songColor.border} ${songColor.bg} ${rainbowCls} pl-2.5 py-1 rounded-r gap-2 ${ended ? 'grayscale opacity-60' : ''}">
+                                                    <div class="flex items-center min-w-0 flex-1">
+                                                        <p class="text-[11px] text-slate-700 dark:text-slate-300 font-medium truncate ${ended ? 'line-through' : ''}">🎵 ${s.name} <span class="text-[9px] text-slate-400 ml-1 opacity-70 font-normal">(${s.from} to ${s.to})</span></p>
+                                                        ${timerHtml}
+                                                    </div>
+                                                    ${s.duration ? `<span class="text-[9px] font-mono font-medium text-slate-500 dark:text-slate-400 bg-slate-200/50 dark:bg-slate-700/50 px-1 rounded shrink-0 ${ended ? 'line-through' : ''}">${s.duration}</span>` : ''}
+                                                </div>`;
+                                    }).join('')}
+                                    ${g.bdays.map(b => {
+                                        let ended = isEventEnded(b.from, b.to, week.start, week.end);
+                                        const timerHtml = ended ? '' : getEventTimer(b.from, b.to); // Get the timer
+                                        
+                                        return `<div class="flex justify-between items-center border-l-4 border-emerald-500 bg-emerald-500/10 pl-2.5 py-1 rounded-r ${ended ? 'grayscale opacity-60' : ''}">
+                                                    <div class="flex items-center min-w-0 flex-1">
+                                                        <p class="text-[11px] text-slate-700 dark:text-slate-300 font-medium truncate ${ended ? 'line-through' : ''}">🎂 ${b.name} <span class="text-[9px] text-slate-400 ml-1 opacity-70 font-normal">(${b.from} to ${b.to})</span></p>
+                                                        ${timerHtml}
+                                                    </div>
+                                                </div>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    html += `</div>`;
+                    card.innerHTML = html;
+                }
+                container.appendChild(card);
+            });
+        }
+
+        function processQuarterly() {
+            const container = document.getElementById('calendar-container');
+            container.innerHTML = '';
+            
+            if (selectedGroups.length === 0) {
+                container.innerHTML = `<div class="p-3 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 opacity-70"><div class="text-xs text-slate-400 font-medium bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded inline-block">Please select decks</div></div>`;
+                return;
+            }
+            
+            const year = kstTodayDate.getFullYear();
+            const quarters = [
+                { name: `Q1 (Jan-Mar)`, start: new Date(year, 0, 1), end: new Date(year, 2, 31) },
+                { name: `Q2 (Apr-Jun)`, start: new Date(year, 3, 1), end: new Date(year, 5, 30) },
+                { name: `Q3 (Jul-Sep)`, start: new Date(year, 6, 1), end: new Date(year, 8, 30) },
+                { name: `Q4 (Oct-Dec)`, start: new Date(year, 9, 1), end: new Date(year, 11, 31) }
+            ];
+
+            const selectedGroupNames = new Set(selectedGroups);
+            const activeEvents = [...songData, ...bdayData].filter(e => selectedGroupNames.has(e.group));
+
+            quarters.forEach((q, qIndex) => {
+                let groupsInQuarter = {};
+                activeEvents.forEach(evt => {
+                    if (eventOverlapsWeek(evt.from, evt.to, q.start, q.end)) {
+                        if (!groupsInQuarter[evt.group]) groupsInQuarter[evt.group] = { songs: [], bdays: [], deckType: groupDeckType(evt.group) };
+                        if (evt.type === 'song') groupsInQuarter[evt.group].songs.push(evt);
+                        if (evt.type === 'bday') groupsInQuarter[evt.group].bdays.push(evt);
+                    }
+                });
+
+                Object.values(groupsInQuarter).forEach(g => {
+                    g.songs.sort(sortByReleaseDate);
+                });
+
+                const groupKeys = Object.keys(groupsInQuarter).sort();
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-xl border bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 shadow-sm`;
+                const isQuarterCollapsed = collapsedQuarters.has(qIndex);
+                
+                let html = `
+                    <div class="flex justify-between items-center mb-3 border-b border-slate-100 dark:border-slate-800 pb-2 cursor-pointer" onclick="toggleQuarterCollapse(${qIndex})">
+                        <div class="font-bold text-slate-800 dark:text-slate-200 text-sm">${q.name}</div>
+                        <button class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                            <svg id="quarter-icon-${qIndex}" class="w-4 h-4 text-slate-400 transition-transform duration-200" style="transform: ${isQuarterCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                    </div>
+                    <div id="quarter-content-${qIndex}" class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start ${isQuarterCollapsed ? 'hidden' : ''}">
+                `;
+                
+                if (groupKeys.length === 0) {
+                    html += `<div class="col-span-full text-xs text-slate-400">No events this quarter.</div>`;
+                } else {
+                    groupKeys.forEach(groupName => {
+                        const g = groupsInQuarter[groupName];
+                        const hasBday = g.bdays.length > 0;
+                        const isGroupCollapsed = collapsedSongGroups.has(groupName);
+                        
+                        html += `
+                            <div class="bg-slate-50 dark:bg-slate-800/80 rounded-lg p-3 border ${hasBday ? 'border-rose-300 dark:border-rose-800 bg-rose-50/30 dark:bg-rose-900/10' : 'border-slate-100 dark:border-slate-700'}">
+                                <div class="flex justify-between items-start mb-2 border-b ${hasBday ? 'border-rose-200 dark:border-rose-900/50' : 'border-slate-100 dark:border-slate-700'} pb-1.5">
+                                    <div class="flex-1">
+                                        <h4 class="font-bold text-sm ${hasBday ? 'text-rose-700 dark:text-rose-400' : 'text-indigo-900 dark:text-indigo-300'} flex items-center justify-between w-full">
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                ${groupName}
+                                                ${getBonusTimelineBadge(g.songs.concat(g.bdays), kstTodayDate, g.deckType)}
+                                            </div>
+                                            <button onclick="toggleSongListGroupCollapse('${groupName}')" class="ml-auto w-6 h-6 flex items-center justify-center rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                                                <svg id="quarter-group-icon-${groupName}" class="w-4 h-4 text-slate-400 transition-transform duration-200" style="transform: ${isGroupCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
+                                            </button>
+                                        </h4>
+                                        <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">${getDeckTypeLabel(g.deckType)} Deck</div>
+                                    </div>
+                                    ${hasBday ? `<span class="text-[9px] font-bold bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-400 px-1.5 py-0.5 rounded">BDAY QUARTER</span>` : ''}
+                                </div>
+                                <div id="quarter-group-content-${groupName}" class="space-y-1 mt-1.5 max-h-none lg:max-h-40 overflow-y-auto custom-scrollbar pr-1 ${isGroupCollapsed ? 'hidden' : ''}">
+                                    ${g.songs.map(s => {
+                                        let ended = isEventEnded(s.from, s.to, q.start, q.end);
+
+                                        // FSP Integration (Rainbow only, no badges)
+                                        const rainbowCls = (isFSP(s, 'weekly') || isFSP(s, 'superstar')) ? 'fsp-rainbow' : '';
+
+                                        return `<div class="flex justify-between items-center border-l-2 ${hasBday ? 'border-rose-400' : 'border-indigo-400'} ${rainbowCls} pl-2 py-0.5 gap-2 ${ended ? 'grayscale opacity-60' : ''}">
+                                                    <p class="text-[11px] text-slate-600 dark:text-slate-400 truncate flex-1 ${ended ? 'line-through' : ''}">🎵 ${s.name} <span class="text-[9px] text-slate-400 ml-1 opacity-70">(${s.from} to ${s.to})</span></p>
+                                                    ${s.duration ? `<span class="text-[9px] font-mono font-medium ${hasBday ? 'text-rose-600 dark:text-rose-300 bg-rose-100/50 dark:bg-rose-900/30' : 'text-slate-500 dark:text-slate-400 bg-slate-200/50 dark:bg-slate-700/50'} px-1 rounded shrink-0 ${ended ? 'line-through' : ''}">${s.duration}</span>` : ''}
+                                                </div>`;
+                                    }).join('')}
+                                    ${g.bdays.map(b => {
+                                        let ended = isEventEnded(b.from, b.to, q.start, q.end);
+                                        return `<div class="flex justify-between items-center border-l-4 border-emerald-500 bg-emerald-500/10 pl-2.5 py-1 rounded-r ${ended ? 'grayscale opacity-60' : ''}">
+                                                    <p class="text-[11px] text-slate-700 dark:text-slate-300 font-medium truncate flex-1 ${ended ? 'line-through' : ''}">🎂 ${b.name} <span class="text-[9px] text-slate-400 ml-1 opacity-70 font-normal">(${b.from} to ${b.to})</span></p>
+                                                </div>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+                html += `</div>`;
+                card.innerHTML = html;
+                container.appendChild(card);
+            });
+        }
+
+        function renderCalculator() {
+            const container = document.getElementById('calendar-container');
+            container.innerHTML = '';
+
+            const savedPrefs = JSON.parse(localStorage.getItem('ssm_calc_prefs') || '{}');
+            const defaultRating = savedPrefs.rating || 50;
+            const defaultCards = savedPrefs.cards || 5;
+            const defaultBonus = savedPrefs.bonus || 0;
+            const defaultLiveTheme = savedPrefs.liveTheme !== undefined ? savedPrefs.liveTheme : 90000;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'max-w-5xl mx-auto w-full';
+
+            wrapper.innerHTML = `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
+                    <div class="bg-slate-50 dark:bg-slate-800/50 px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-3">
+                        <div class="h-10 w-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center text-xl">🧮</div>
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-800 dark:text-slate-200">Score & RP Calculator</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Calculate your final score and RP with bonuses</p>
+                        </div>
+                        <div class="flex gap-2 px-6 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/30">
+                            <button onclick="setCalcMode('R99')" class="text-xs font-bold px-3 py-1.5 rounded-lg transition-colors ${CALC_MODE==='R99'?'bg-indigo-600 text-white':'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700'}">R99 Mode</button>
+                            <button onclick="setCalcMode('R50')" class="text-xs font-bold px-3 py-1.5 rounded-lg transition-colors ${CALC_MODE==='R50'?'bg-indigo-600 text-white':'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700'}">R50 Mode</button>
+                        </div>
+                    </div>
+                    
+                    <div class="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div class="lg:col-span-7 space-y-5">
+                            <div class="bg-slate-50 dark:bg-slate-800/30 rounded-xl p-5 border border-slate-200 dark:border-slate-700/50">
+                                <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> Deck Configuration
+                                </h3>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Deck Rating</label>
+                                        <input type="number" id="calc-rating" min="1" max="99" value="${defaultRating}" 
+                                            class="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Number of Cards</label>
+                                        <input type="number" id="calc-cards" min="3" max="10" value="${defaultCards}" 
+                                            class="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-50 dark:bg-slate-800/30 rounded-xl p-5 border border-slate-200 dark:border-slate-700/50">
+                                <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Bonuses & Modifiers
+                                </h3>
+                                <div class="space-y-4">
+                                    <div>
+                                        <div class="flex justify-between items-center mb-1.5">
+                                            <label class="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Bonus Percentage (%)</label>
+                                            <span class="text-[10px] text-slate-400">Current: <span id="calc-bonus-display" class="font-bold text-indigo-500">${defaultBonus}%</span></span>
+                                        </div>
+                                        <input type="number" id="calc-bonus" min="0" max="100" value="${defaultBonus}" 
+                                            class="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all mb-2">
+                                        <div class="flex gap-2 flex-wrap">
+                                            <button onclick="addCalcBonus(3)" class="flex-1 min-w-[60px] text-[11px] font-bold px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-indigo-500 hover:text-indigo-500 dark:hover:border-indigo-500 dark:hover:text-indigo-400 transition-all">+3%</button>
+                                            <button onclick="addCalcBonus(5)" class="flex-1 min-w-[60px] text-[11px] font-bold px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-indigo-500 hover:text-indigo-500 dark:hover:border-indigo-500 dark:hover:text-indigo-400 transition-all">+5%</button>
+                                            <button onclick="addCalcBonus(7)" class="flex-1 min-w-[60px] text-[11px] font-bold px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-indigo-500 hover:text-indigo-500 dark:hover:border-indigo-500 dark:hover:text-indigo-400 transition-all">+7%</button>
+                                            <button onclick="setCalcBonus(0)" class="flex-1 min-w-[60px] text-[11px] font-bold px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-all">Reset</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="pt-2 border-t border-slate-200 dark:border-slate-700/50">
+                                        <div class="flex justify-between items-center mb-1.5">
+                                            <label class="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Live Theme Score Bonus</label>
+                                            <span class="text-[10px] text-slate-400">Current: <span id="calc-live-display" class="font-bold text-indigo-500">${defaultLiveTheme.toLocaleString()}</span></span>
+                                        </div>
+                                        <input type="number" id="calc-live-theme" min="0" value="${defaultLiveTheme}" 
+                                            class="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all mb-2">
+                                        <div class="flex gap-2 flex-wrap">
+                                            <button onclick="addLiveTheme(90000)" class="flex-1 min-w-[100px] text-[11px] font-bold px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-indigo-500 hover:text-indigo-500 dark:hover:border-indigo-500 dark:hover:text-indigo-400 transition-all">+90,000</button>
+                                            <button onclick="setLiveTheme(0)" class="flex-1 min-w-[100px] text-[11px] font-bold px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-all">Remove</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-5">
+                            <div class="bg-slate-900 dark:bg-slate-800 rounded-xl p-6 border border-slate-700 dark:border-slate-600 shadow-inner h-full flex flex-col justify-center relative overflow-hidden">
+                                <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none"></div>
+                                <div class="relative z-10 space-y-6">
+                                    <div class="text-center">
+                                        <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-2">Final Projected Score</span>
+                                        <!-- FIX: Changed text-5xl to text-3xl lg:text-4xl to prevent cutoff -->
+                                        <span id="res-final-score" class="block text-3xl lg:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400 font-mono tracking-tight drop-shadow-sm break-all">0</span>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-3 pt-4 border-t border-slate-700/50">
+                                        <div class="bg-slate-800/50 dark:bg-slate-900/50 rounded-lg p-3 text-center border border-slate-700/50">
+                                            <span class="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-1">Base RP</span>
+                                            <span id="res-base-rp" class="block text-xl font-bold text-slate-300 font-mono">0</span>
+                                        </div>
+                                        <div class="bg-indigo-500/10 rounded-lg p-3 text-center border border-indigo-500/20">
+                                            <span class="block text-[9px] font-bold text-indigo-400 uppercase tracking-wider mb-1">Final RP</span>
+                                            <span id="res-final-rp" class="block text-xl font-bold text-indigo-300 font-mono">0</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(wrapper);
+
+            const inputs = ['calc-rating', 'calc-cards', 'calc-bonus', 'calc-live-theme'];
+            inputs.forEach(id => {
+                document.getElementById(id).addEventListener('input', () => {
+                    saveCalcPrefs();
+                    updateCalculatorDisplays();
+                    updateCalculatorResults();
+                });
+            });
+
+            updateCalculatorDisplays();
+            updateCalculatorResults();
+        }
+
+        function updateCalculatorDisplays() {
+            const bonus = document.getElementById('calc-bonus').value || 0;
+            const live = document.getElementById('calc-live-theme').value || 0;
+            const bonusDisplay = document.getElementById('calc-bonus-display');
+            const liveDisplay = document.getElementById('calc-live-display');
+            if(bonusDisplay) bonusDisplay.innerText = `${bonus}%`;
+            if(liveDisplay) liveDisplay.innerText = `${parseInt(live).toLocaleString()}`;
+        }
+
+        function addCalcBonus(val) {
+            const input = document.getElementById('calc-bonus');
+            input.value = (parseInt(input.value) || 0) + val;
+            saveCalcPrefs(); updateCalculatorDisplays(); updateCalculatorResults();
+        }
+        function setCalcBonus(val) {
+            document.getElementById('calc-bonus').value = val;
+            saveCalcPrefs(); updateCalculatorDisplays(); updateCalculatorResults();
+        }
+        function addLiveTheme(val) {
+            const input = document.getElementById('calc-live-theme');
+            input.value = (parseInt(input.value) || 0) + val;
+            saveCalcPrefs(); updateCalculatorDisplays(); updateCalculatorResults();
+        }
+        function setLiveTheme(val) {
+            document.getElementById('calc-live-theme').value = val;
+            saveCalcPrefs(); updateCalculatorDisplays(); updateCalculatorResults();
+        }
+
+        function saveCalcPrefs() {
+            const prefs = {
+                rating: document.getElementById('calc-rating').value,
+                cards: document.getElementById('calc-cards').value,
+                bonus: document.getElementById('calc-bonus').value,
+                liveTheme: document.getElementById('calc-live-theme').value
+            };
+            localStorage.setItem('ssm_calc_prefs', JSON.stringify(prefs));
+        }
+
+        function updateCalculatorResults() {
+            let rating = parseInt(document.getElementById('calc-rating').value) || 1;
+            const cards = parseInt(document.getElementById('calc-cards').value) || 3;
+            const bonusPercent = parseFloat(document.getElementById('calc-bonus').value) || 0;
+            const liveThemeScore = parseInt(document.getElementById('calc-live-theme').value.replace(/,/g,'')) || 0;
+
+            // Formula: (R50 * 2) - 1 = R99 equivalent
+            if (CALC_MODE === 'R50') {
+                rating = (rating * 2) - 1;
+            }
+
+            // 1. Calculate Base Scores (Using the converted R99-equivalent rating)
+            const baseScore = 3516000 + (Math.max(1, rating) - 1) * 29000;
+            const cardBonus = (Math.max(3, cards) - 3) * 15000;
+            
+            // ... rest of the function remains the same ...
+            
+            // FIX: Apply Bonus % to the score now
+            const scoreBeforeLiveTheme = (baseScore + cardBonus) * (1 + bonusPercent / 100);
+            const finalScore = scoreBeforeLiveTheme + liveThemeScore;
+
+            // 2. Calculate Base RP from Final Score
+            let baseRP = 0;
+            if (finalScore >= 3516000) {
+                baseRP = 580 + Math.floor((finalScore - 3516000) / 14500) - Math.floor((finalScore - 3284000) / 435000);
+            }
+
+            // 3. Calculate Final RP (Bonus % applies to RP as well in some game mechanics, or just base)
+            // Keeping it simple: Final RP is based on the Base RP of the final score
+            const finalRP = baseRP; 
+
+            document.getElementById('res-final-score').innerText = Math.floor(finalScore).toLocaleString();
+            document.getElementById('res-base-rp').innerText = baseRP.toLocaleString();
+            document.getElementById('res-final-rp').innerText = finalRP.toLocaleString();
+        }
+
+        // Specific parser to merge the 2 sheets (Success & Raw Cost)
+        function processUpgradeData(successTxt, rawTxt, targetObj) {
+            const isCSV = (txt) => txt && txt.includes(',') && !txt.includes('<!DOCTYPE') && !txt.includes('<html');
+            if (!isCSV(successTxt) || !isCSV(rawTxt)) return;
+            
+            const parseSheet = (txt) => {
+                const rows = parseCSV(txt);
+                if (!rows.length) return { materials: [], data: {} };
+                const materials = rows[0].slice(1).map(m => m.trim()).filter(Boolean);
+                const data = {};
+                for (let i = 1; i < rows.length; i++) {
+                    const row = rows[i]; if (!row[0]) continue;
+                    data[row[0].trim()] = {};
+                    for (let j = 0; j < materials.length; j++) data[row[0].trim()][materials[j]] = parseFloat(row[j + 1]) || 0;
+                }
+                return { materials, data };
+            };
+            const sD = parseSheet(successTxt), rD = parseSheet(rawTxt);
+            if (!sD.materials.length) return;
+            
+            Object.keys(sD.data).forEach(target => {
+                targetObj[target] = {};
+                sD.materials.forEach(mat => {
+                    targetObj[target][mat] = { success: sD.data[target][mat] || 0, avgRaw: rD.data[target][mat] || 0 };
+                });
+            });
+            if (currentMode === 'fodder') renderFodderPlanner();
+        }
+
+        function getRowForRank(rank) {
+            if (!rank) return null;
+            const match = rank.match(/^([CBASR])(\d+)$/i);
+            if (!match) return null;
+            const tier = match[1].toUpperCase();
+            const num = parseInt(match[2]);
+            const maxRank = FODDER_MODE === 'R50' ? 50 : 99;
+            
+            if (tier === 'R') {
+                if (num < 1 || num > maxRank) return null;
+                if (FODDER_MODE === 'R50') return `R${num}`; // R50 has individual rows
+                return `R${Math.floor((num - 1) / 10) * 10 + 1}`;
+            }
+            if (num < 1 || num > 5) return null;
+            return `${tier}${num}`;
+        }
+
+        function isValidRank(rank) { return getRowForRank(rank) !== null; }
+
+        function getSheetRows() {
+            return ['C1','C2','C3','C4','C5','B1','B2','B3','B4','B5',
+                    'A1','A2','A3','A4','A5','S1','S2','S3','S4','S5',
+                    'R1','R11','R21','R31','R41','R51','R61','R71','R81','R91'];
+        }
+
+        // Classic R99 guide: fodder options per R-tier upgrade row
+        const CLASSIC_GUIDE = {
+            'R1':  { options: ['C1'], default: 'C1' },
+            'R11': { options: ['C1'], default: 'C1' },
+            'R21': { options: ['C1'], default: 'C1' },
+            'R31': { options: ['C1', 'B1'], default: 'C1' },
+            'R41': { options: ['B1'], default: 'B1' },
+            'R51': { options: ['B1'], default: 'B1' },
+            'R61': { options: ['B1', 'A1'], default: 'B1' },
+            'R71': { options: ['A1', 'A5', 'S1'], default: 'A5' },
+            'R81': { options: ['S1', 'S5', 'R1'], default: 'S5' },
+            'R91': { options: ['S5', 'R1'], default: 'R1' }
+        };
+
+        const FODDER_RANK = {
+            'C1':1,'C2':2,'C3':3,'C4':4,'C5':5,
+            'B1':6,'B2':7,'B3':8,'B4':9,'B5':10,
+            'A1':11,'A2':12,'A3':13,'A4':14,'A5':15,
+            'S1':16,'S2':17,'S3':18,'S4':19,'S5':20,
+            'R1':21,'R11':22,'R21':23,'R31':24,'R41':25,'R51':26,'R61':27,'R71':28,'R81':29,'R91':30
+        };
+
+        function pickFodder(row, mode, guide = FODDER_MODE === 'R50' ? CLASSIC_GUIDE_R50 : CLASSIC_GUIDE) {
+            // R50 Specific Range Logic
+            if (FODDER_MODE === 'R50' && row.startsWith('R')) {
+                const num = parseInt(row.substring(1));
+                let options = [];
+                if (num >= 1 && num < 11) options = ['C1'];
+                else if (num >= 11 && num < 26) options = ['B1'];
+                else if (num >= 26 && num < 31) options = ['B5', 'A1'];
+                else if (num >= 31 && num < 41) options = ['A1'];
+                else if (num >= 41 && num < 46) options = ['S1'];
+                else if (num >= 46 && num <= 50) options = ['R1'];
+
+                if (options.length > 0) {
+                    if (mode === 'higher') return options.reduce((a,b) => FODDER_RANK[a] > FODDER_RANK[b] ? a : b);
+                    if (mode === 'lower') return options.reduce((a,b) => FODDER_RANK[a] < FODDER_RANK[b] ? a : b);
+                    return options[0];
+                }
+            }
+            // Existing R99 Logic
+            if (guide[row]) {
+                const entry = guide[row];
+                if (mode === 'higher') return entry.options.reduce((a,b) => FODDER_RANK[a] > FODDER_RANK[b] ? a : b);
+                if (mode === 'lower') return entry.options.reduce((a,b) => FODDER_RANK[a] < FODDER_RANK[b] ? a : b);
+                return entry.default;
+            }
+            if (row.endsWith('5')) return row;
+            return 'C1';
+        }
+
+        function loadFodderPrefs() {
+            const saved = localStorage.getItem(`ssm_fodder_prefs_${CURRENT_GAME}`);
+            if (saved) {
+                try {
+                    fodderPlans = JSON.parse(saved);
+                } catch (e) {
+                    fodderPlans = [];
+                }
+            }
+            if (!Array.isArray(fodderPlans) || fodderPlans.length === 0) {
+                fodderPlans = [{ id: Date.now(), startRank: '', endRank: '', cards: 1, material: 'optimal' }];
+            }
+        }
+
+        function saveFodderPrefs() {
+            localStorage.setItem(`ssm_fodder_prefs_${CURRENT_GAME}`, JSON.stringify(fodderPlans));
+        }
+
+        function addFodderPlan() {
+            fodderPlans.push({ id: Date.now(), startRank: '', endRank: '', cards: 1, material: 'optimal' });
+            saveFodderPrefs();
+            renderFodderPlansList();
+        }
+
+        function removeFodderPlan(index) {
+            fodderPlans.splice(index, 1);
+            saveFodderPrefs();
+            renderFodderPlansList();
+        }
+
+        function setFodderMode(mode) {
+            FODDER_MODE = mode;
+            localStorage.setItem('ssm_fodder_mode', mode);
+            renderFodderPlanner();
+        }
+        function setCalcMode(mode) {
+            CALC_MODE = mode;
+            updateCalculatorResults();
+            // Re-render to update button styles
+            renderCalculator(); 
+        }
+
+        function validatePlanPath(plan) {
+            if (!plan.startRank || !plan.endRank) return { ok: false, reason: 'empty' };
+            if (!isValidRank(plan.startRank) || !isValidRank(plan.endRank)) return { ok: false, reason: 'format' };
+            
+            const startMatch = plan.startRank.match(/^([CBASR])(\d+)$/i);
+            const endMatch = plan.endRank.match(/^([CBASR])(\d+)$/i);
+            
+            // Must be same tier (can't go from C to R in one plan)
+            if (startMatch[1].toUpperCase() !== endMatch[1].toUpperCase()) return { ok: false, reason: 'format' };
+            if (parseInt(startMatch[2]) >= parseInt(endMatch[2])) return { ok: false, reason: 'order' };
+            
+            return { ok: true };
+        }
+
+        function calculatePlanStats(plan) {
+            const v = validatePlanPath(plan);
+            if (!v.ok) return null;
+            
+            const startMatch = plan.startRank.match(/^([CBASR])(\d+)$/i);
+            const endMatch = plan.endRank.match(/^([CBASR])(\d+)$/i);
+            const tier = startMatch[1].toUpperCase();
+            const startNum = parseInt(startMatch[2]);
+            const endNum = parseInt(endMatch[2]);
+            
+            let totalRpRaw = 0, totalRpDisc = 0;
+            const fodderBreakdown = {};
+            let steps = 0;
+
+            // Loop through every single upgrade step (e.g., R1->R2, R2->R3...)
+            for (let currentNum = startNum; currentNum < endNum; currentNum++) {
+                // Determine which sheet row applies to this specific rank
+                let rowName;
+                if (tier === 'R') {
+                    if (FODDER_MODE === 'R50') rowName = `R${currentNum}`;
+                    else rowName = `R${Math.floor((currentNum - 1) / 10) * 10 + 1}`;
+                } else {
+                    rowName = `${tier}${currentNum}`;
+                }
+                
+                const activeData = FODDER_MODE === 'R50' ? upgradeDataR50 : upgradeData;
+                const data = activeData[rowName];
+                if (!data) continue;
+                
+                let mat = plan.material;
+                if (mat === 'optimal') mat = pickFodder(rowName, 'optimal');
+                else if (mat === 'optimalHigher') mat = pickFodder(rowName, 'higher');
+                else if (mat === 'optimalLower') mat = pickFodder(rowName, 'lower');
+                
+                const step = data[mat];
+                if (!step || step.success === 0) continue;
+
+                fodderBreakdown[mat] = (fodderBreakdown[mat] || 0) + (100 / step.success) * plan.cards;
+                totalRpRaw += step.avgRaw * plan.cards;
+                totalRpDisc += (step.avgRaw * 0.5) * plan.cards;
+                steps++;
+            }
+            
+            return { totalRpRaw, totalRpDisc, fodderBreakdown, steps };
+        }
+
+        function renderFodderPlanner() {
+            const container = document.getElementById('calendar-container');
+            container.innerHTML = '';
+            
+            const activeData = FODDER_MODE === 'R50' ? upgradeDataR50 : upgradeData;
+            const activeGuide = FODDER_MODE === 'R50' ? CLASSIC_GUIDE_R50 : CLASSIC_GUIDE;
+            
+            if (Object.keys(activeData).length === 0) {
+                container.innerHTML = '<div class="p-4 text-center text-slate-500">Loading upgrade data...</div>';
+                return;
+            }
+            
+            const wrapper = document.createElement('div');
+            wrapper.className = 'max-w-6xl mx-auto w-full space-y-6';
+            
+            // Recommendations
+            let recHtml = `<div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6">
+                <div class="flex flex-col md:flex-row md:items-start md:justify-between mb-4 gap-2">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2"><span>🏆</span> Fodder Recommendations</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Anything below R should use C cards for upgrading.</p>
+                    </div>
+                    <div class="text-[10px] text-slate-400 dark:text-slate-500 space-y-1 md:text-right">
+                        <div>
+                            <span class="text-indigo-500 font-bold">★</span> Classic Guide pick &nbsp;·&nbsp;
+                            <span class="text-amber-500 font-bold">⬆</span> use if you have a lot of them
+                        </div>
+                        <div class="italic">
+                            ℹ️ Average RP &amp; Success Rate shown are per single upgrade within that tier.
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">`;
+            
+            const rRows = FODDER_MODE === 'R50' 
+                ? ['R1', 'R11', 'R26', 'R31', 'R41', 'R46'] 
+                : ['R1','R11','R21','R31','R41','R51','R61','R71','R81','R91'];
+            
+            rRows.forEach(row => {
+            let startNum, endNum;
+            if (FODDER_MODE === 'R50') {
+                startNum = parseInt(row.substring(1));
+                if (row === 'R1') endNum = 10;
+                else if (row === 'R11') endNum = 25;
+                else if (row === 'R26') endNum = 30;
+                else if (row === 'R31') endNum = 40;
+                else if (row === 'R41') endNum = 45;
+                else if (row === 'R46') endNum = 49;
+            } else {
+                startNum = parseInt(row.substring(1));
+                endNum = Math.min(startNum + 9, 99);
+            }
+            const range = `R${startNum}-R${endNum}`;
+            const entry = activeGuide[row];
+            
+            if (!entry) return;
+            
+            const highest = entry.options.reduce((a,b) => FODDER_RANK[a] > FODDER_RANK[b] ? a : b);
+            let optsHtml = '';
+            
+            // 1. Special handling for the top tier (PUC% recommendation)
+            const PUC_ROW = FODDER_MODE === 'R50' ? 'R46' : 'R91';
+            if (row === PUC_ROW) {
+                optsHtml += `
+                <div class="mb-2 p-2.5 rounded-lg border bg-emerald-500/10 border-emerald-500/30">
+                    <div class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center">
+                        Use PUC% Cards <span class="text-emerald-500 font-bold ml-1">★</span>
+                    </div>
+                    <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Recommended</div>
+                </div>`;
+            }
+
+            // 2. Render standard fodder options (C1, B1, R1, etc.)
+            const opts = entry.options.map(opt => {
+                // Look up the data for this specific rank and material
+                const rowData = activeData[row]; // 'row' is 'R1', 'R26', etc.
+                const d = rowData ? rowData[opt] : null;
+                
+                // If no data found, skip this option
+                if (!d || d.success === 0) return ''; 
+                
+                const isDefault = opt === entry.default;
+                const isHighest = opt === highest && opt !== entry.default;
+                let bgClass = 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700';
+                let marker = '';
+                
+                if (isDefault) {
+                    bgClass = 'bg-indigo-500/10 border-indigo-500/30';
+                    marker = '<span class="text-indigo-500 font-bold ml-1">★</span>';
+                } else if (isHighest) {
+                    bgClass = 'bg-amber-500/10 border-amber-500/30';
+                    marker = '<span class="text-amber-500 font-bold ml-1">⬆</span>';
+                }
+                
+                const rpText = d.avgRaw > 0 ? `${Math.floor(d.avgRaw).toLocaleString()} RP` : '—';
+                const successText = d.success > 0 ? `${d.success.toFixed(2)}%` : '—';
+                
+                return `<div class="mb-2 last:mb-0 p-2.5 rounded-lg border ${bgClass}">
+                    <div class="text-xs font-bold text-slate-800 dark:text-slate-200 mb-1 flex items-center">
+                        Use ${opt} ${marker}
+                    </div>
+                    <div class="flex items-center justify-between text-[10px] tabular-nums leading-tight">
+                        <span class="text-slate-500 dark:text-slate-400">${rpText}</span>
+                        <span class="text-slate-500 dark:text-slate-400">${successText}</span>
+                    </div>
+                </div>`;
+            }).join('');
+            
+            recHtml += `
+            <div class="bg-slate-50 dark:bg-slate-800/30 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
+                <div class="font-bold text-indigo-600 dark:text-indigo-400 text-sm mb-3 border-b border-slate-200 dark:border-slate-700 pb-2">${range}</div>
+                ${optsHtml + opts}
+            </div>`;
+        });
+            
+            recHtml += `</div></div>`;
+            
+            // Calculator section
+            let calcHtml = `<div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2"><span>🧮</span> Upgrade Calculator</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Examples: C1, B3, S2, R1, R15, R50, R91</p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <div class="flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden">
+                            <button onclick="setFodderMode('R99')"
+                                class="text-[11px] font-bold px-3 py-1.5 transition-colors ${FODDER_MODE==='R99' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'}">R99</button>
+                            <button onclick="setFodderMode('R50')"
+                                class="text-[11px] font-bold px-3 py-1.5 border-l border-slate-200 dark:border-slate-700 transition-colors ${FODDER_MODE==='R50' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'}">R50</button>
+                        </div>
+                        <button onclick="addFodderPlan()" class="text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg transition-colors">+ Add Plan</button>
+                    </div>
+                </div>
+                <div class="space-y-4" id="fodder-plan-list"></div>
+                <div class="mt-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-5">
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200 mb-3 flex items-center gap-2"><span>📊</span> Grand Total</h3>
+                    <div id="grand-fodder" class="text-[11px] text-slate-600 dark:text-slate-300 mb-3 font-mono font-bold">Fodder: —</div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="text-center bg-white dark:bg-slate-900 rounded-lg p-3 border border-slate-200 dark:border-slate-700">
+                            <div class="text-[10px] font-bold text-slate-500 uppercase">Total RP</div>
+                            <div id="grand-rp-raw" class="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">0</div>
+                        </div>
+                        <div class="text-center bg-white dark:bg-slate-900 rounded-lg p-3 border border-slate-200 dark:border-slate-700">
+                            <div class="text-[10px] font-bold text-slate-500 uppercase">RP (50% Off)</div>
+                            <div id="grand-rp-disc" class="text-2xl font-black text-indigo-600 dark:text-indigo-400 font-mono">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+            
+            wrapper.innerHTML = recHtml + calcHtml;
+            container.appendChild(wrapper);
+            renderFodderPlansList();
+        }
+
+        // Build the inner HTML of a single plan's result box
+        function buildResultsHtml(plan) {
+            const v = validatePlanPath(plan);
+            if (v.reason === 'empty') return `<div class="text-xs text-slate-400 py-2">Enter start and end ranks to calculate</div>`;
+            if (!v.ok) {
+                const msg = v.reason === 'format'
+                    ? '⚠️ Invalid rank format. Use e.g. C1, B3, S2, R1, R91.'
+                    : '⚠️ Invalid path. Start must be lower than End.';
+                return `<div class="text-xs text-rose-500 font-bold py-2">${msg}</div>`;
+            }
+            const stats = calculatePlanStats(plan);
+            const fodderStr = Object.entries(stats.fodderBreakdown)
+                .map(([m, c]) => `${m}: ${Math.ceil(c).toLocaleString()}`).join('  |  ');
+            return `
+                <div class="bg-white dark:bg-slate-900 rounded-lg p-3 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row justify-between items-center gap-3">
+                    <div class="text-center sm:text-left">
+                        <div class="text-[9px] font-bold text-slate-500 uppercase">Fodder Needed (${stats.steps} step${stats.steps > 1 ? 's' : ''})</div>
+                        <div class="text-sm font-bold text-slate-800 dark:text-slate-200 font-mono">${fodderStr || '0'}</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-[9px] font-bold text-slate-500 uppercase">RP Cost</div>
+                        <div class="text-sm font-bold text-emerald-600 dark:text-emerald-400 font-mono">${Math.floor(stats.totalRpRaw).toLocaleString()}</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-[9px] font-bold text-slate-500 uppercase">RP (50% Off)</div>
+                        <div class="text-sm font-bold text-indigo-600 dark:text-indigo-400 font-mono">${Math.floor(stats.totalRpDisc).toLocaleString()}</div>
+                    </div>
+                </div>`;
+        }
+
+        // Update one plan's result box + all grand totals (no DOM rebuild of inputs)
+        function updatePlanResults(index) {
+            const box = document.getElementById(`plan-results-${index}`);
+            if (box) box.innerHTML = buildResultsHtml(fodderPlans[index]);
+            updateGrandTotals();
+        }
+
+        function updateGrandTotals() {
+            const grandFodder = {};
+            let gRpRaw = 0, gRpDisc = 0;
+            fodderPlans.forEach(plan => {
+                const v = validatePlanPath(plan);
+                if (!v.ok) return;
+                const stats = calculatePlanStats(plan);
+                Object.entries(stats.fodderBreakdown).forEach(([m, c]) => { grandFodder[m] = (grandFodder[m] || 0) + c; });
+                gRpRaw += stats.totalRpRaw; gRpDisc += stats.totalRpDisc;
+            });
+            const gf = document.getElementById('grand-fodder');
+            if (gf) {
+                const gfStr = Object.entries(grandFodder).map(([m, c]) => `${m}: ${Math.ceil(c).toLocaleString()}`).join('  |  ');
+                gf.innerText = 'Fodder: ' + (gfStr || '—');
+            }
+            const raw = document.getElementById('grand-rp-raw');
+            const disc = document.getElementById('grand-rp-disc');
+            if (raw) raw.innerText = Math.floor(gRpRaw).toLocaleString();
+            if (disc) disc.innerText = Math.floor(gRpDisc).toLocaleString();
+        }
+
+        // Live field update: save + refresh results only (never re-render inputs)
+        function updateFodderPlanLive(index, field, value) {
+            fodderPlans[index][field] = (field === 'cards') ? value : value.trim();
+            saveFodderPrefs();
+            updatePlanResults(index);
+        }
+
+        function renderFodderPlansList() {
+            const listContainer = document.getElementById('fodder-plan-list');
+            if (!listContainer) return;
+            listContainer.innerHTML = '';
+
+            const getMatOptions = (selected) => {
+                const options = [
+                    { val: 'optimal', label: '✨ Optimal (Classic Guide)' },
+                    { val: 'optimalHigher', label: '✨ Optimal (Higher Fodder)' },
+                    { val: 'optimalLower', label: '✨ Optimal (Lower Fodder)' },
+                    { val: 'C1', label: 'C1' }, { val: 'B1', label: 'B1' }, { val: 'B5', label: 'B5' },
+                    { val: 'A1', label: 'A1' }, { val: 'A5', label: 'A5' },
+                    { val: 'S1', label: 'S1' }, { val: 'S5', label: 'S5' }, { val: 'R1', label: 'R1' }
+                ];
+                return options.map(opt => `<option value="${opt.val}" ${opt.val === selected ? 'selected' : ''}>${opt.label}</option>`).join('');
+            };
+
+            fodderPlans.forEach((plan, index) => {
+                const row = document.createElement('div');
+                row.className = 'bg-slate-50 dark:bg-slate-800/30 rounded-xl p-4 border border-slate-200 dark:border-slate-700/50';
+                row.innerHTML = `
+                    <div class="flex flex-col lg:flex-row gap-3 mb-3">
+                        <div class="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <div>
+                                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1">Start Rank</label>
+                                <input type="text" placeholder="e.g. R1" value="${plan.startRank}" oninput="updateFodderPlanLive(${index}, 'startRank', this.value)" class="w-full px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 uppercase">
+                            </div>
+                            <div>
+                                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1">End Rank</label>
+                                <input type="text" placeholder="e.g. R91" value="${plan.endRank}" oninput="updateFodderPlanLive(${index}, 'endRank', this.value)" class="w-full px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 uppercase">
+                            </div>
+                            <div>
+                                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1">Cards</label>
+                                <input type="number" min="1" value="${plan.cards}" oninput="updateFodderPlanLive(${index}, 'cards', this.value)" class="w-full px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1">Material Fodder</label>
+                                <select onchange="updateFodderPlanLive(${index}, 'material', this.value)" class="w-full px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    ${getMatOptions(plan.material)}
+                                </select>
+                            </div>
+                        </div>
+                        <button onclick="removeFodderPlan(${index})" class="text-rose-500 hover:text-rose-700 p-2 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors self-end lg:self-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                    <div id="plan-results-${index}">${buildResultsHtml(plan)}</div>`;
+                listContainer.appendChild(row);
+            });
+
+            updateGrandTotals();
+        }
+
+        function clearPreferences() {
+            selectedGroups = [];
+            localStorage.removeItem('ssm_r99_decks');
+            renderDeckSelector();
+            updateDisplayMode();
+        }
+
+        function selectAll() {
+            selectedGroups = [...uniqueGroups];
+            saveSelectedGroups();
+            renderDeckSelector();
+            updateDisplayMode();
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            const titles = {
+                'weeks4':    'Next 4 Weeks Breakdown',
+                'weeks52':   'Next 52 Weeks Breakdown',
+                'quarterly': 'Quarterly WR Planning',
+                'songlist':  'FSP Tracker & Songs',
+                'calculator':'RP Score Calculator',
+                'fodder':    'Fodder Planner & Guide'
+            };
+            document.getElementById('agenda-title').innerText = titles[mode];
+            const sel = document.getElementById('mode-select');
+            if (sel) sel.value = mode;
+            updateDisplayMode();
+        }
+
+        function updateDisplayMode() {
+            document.getElementById('deck-count').innerText = selectedGroups.length;
+            if (currentMode === 'songlist') {
+                renderFSPTracker();
+            } else if (currentMode === 'quarterly') {
+                processQuarterly();
+            } else if (currentMode === 'calculator') {
+                renderCalculator();
+            } else if (currentMode === 'fodder') {
+                renderFodderPlanner();
+            } else {
+                initKSTCalendar();
+                processCalendar();
+            }
+        }
+
+        // Start collapsed on phones so the bonus content is immediately visible
+        let deckListCollapsed = window.innerWidth < 1024;
+
+        function applyDeckListState() {
+            const list = document.getElementById('deck-selector');
+            const footer = document.getElementById('deck-footer');
+            const icon = document.getElementById('deck-toggle-icon');
+            const btn = document.getElementById('deck-toggle-btn');
+            if (!list) return;
+            if (deckListCollapsed) {
+                list.classList.add('hidden');
+                if (footer) footer.classList.add('hidden');
+                if (icon) icon.style.transform = 'rotate(-90deg)';
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+            } else {
+                list.classList.remove('hidden');
+                if (footer) footer.classList.remove('hidden');
+                if (icon) icon.style.transform = 'rotate(0deg)';
+                if (btn) btn.setAttribute('aria-expanded', 'true');
+            }
+        }
+
+        function toggleDeckList() {
+            deckListCollapsed = !deckListCollapsed;
+            applyDeckListState();
+        }
+
+        // Auto-expand when the user taps the search field on mobile
+        function ensureDeckListOpen() {
+            if (window.innerWidth < 1024 && deckListCollapsed) {
+                deckListCollapsed = false;
+                applyDeckListState();
+            }
+        }
+        
+        function toggleCardCollapse(weekIndex, groupName) {
+            const cardId = `card-content-${weekIndex}-${groupName.replace(/[^a-zA-Z0-9]/g, '')}`;
+            const contentDiv = document.getElementById(cardId);
+            const icon = document.getElementById(`icon-${cardId}`);
+            
+            if (!contentDiv || !icon) return;
+
+            if (collapsedCards.has(groupName)) {
+                collapsedCards.delete(groupName);
+                contentDiv.classList.remove('hidden');
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                collapsedCards.add(groupName);
+                contentDiv.classList.add('hidden');
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        }
+
+        function toggleWeekCollapse(weekIndex) {
+            const contentDiv = document.getElementById(`week-content-${weekIndex}`);
+            const icon = document.getElementById(`week-icon-${weekIndex}`);
+            
+            if (!contentDiv || !icon) return;
+
+            if (collapsedWeeks.has(weekIndex)) {
+                collapsedWeeks.delete(weekIndex);
+                contentDiv.classList.remove('hidden');
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                collapsedWeeks.add(weekIndex);
+                contentDiv.classList.add('hidden');
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        }
+
+        function toggleQuarterCollapse(qIndex) {
+            const contentDiv = document.getElementById(`quarter-content-${qIndex}`);
+            const icon = document.getElementById(`quarter-icon-${qIndex}`);
+            if (!contentDiv || !icon) return;
+            if (collapsedQuarters.has(qIndex)) {
+                collapsedQuarters.delete(qIndex);
+                contentDiv.classList.remove('hidden');
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                collapsedQuarters.add(qIndex);
+                contentDiv.classList.add('hidden');
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        }
+
+        function toggleSongListGroupCollapse(groupName) {
+            const isCollapsed = collapsedSongGroups.has(groupName);
+            
+            // Toggle Song List content
+            const songEl = document.getElementById(`songlist-content-${groupName}`);
+            const songIcon = document.getElementById(`songlist-icon-${groupName}`);
+            if (songEl) isCollapsed ? songEl.classList.remove('hidden') : songEl.classList.add('hidden');
+            if (songIcon) songIcon.style.transform = isCollapsed ? 'rotate(0deg)' : 'rotate(-90deg)';
+
+            // Toggle Quarterly group content (if it exists on screen)
+            const qEl = document.getElementById(`quarter-group-content-${groupName}`);
+            const qIcon = document.getElementById(`quarter-group-icon-${groupName}`);
+            if (qEl) isCollapsed ? qEl.classList.remove('hidden') : qEl.classList.add('hidden');
+            if (qIcon) qIcon.style.transform = isCollapsed ? 'rotate(0deg)' : 'rotate(-90deg)';
+
+            if (isCollapsed) collapsedSongGroups.delete(groupName);
+            else collapsedSongGroups.add(groupName);
+        }
+
+        function renderDeckSelector() {
+            const container = document.getElementById('deck-selector');
+            container.innerHTML = ''; 
+            uniqueGroups.forEach(group => {
+                const isChecked = selectedGroups.includes(group) ? 'checked' : '';
+                const label = document.createElement('label');
+                label.className = "flex items-center gap-2 p-1.5 hover:bg-indigo-50/50 dark:hover:bg-indigo-900/30 rounded-lg cursor-pointer transition-colors";
+                label.innerHTML = `
+                    <input type="checkbox" value="${group}" class="w-4 h-4 text-indigo-600 rounded border-slate-300 dark:border-slate-600 focus:ring-indigo-500 bg-white dark:bg-slate-700" ${isChecked}>
+                    <span class="text-sm font-medium text-slate-700 dark:text-slate-300 truncate flex-1">${group}</span>
+                    <span class="ml-auto text-[10px] font-semibold text-slate-400 uppercase tracking-wide">${getDeckTypeLabel(groupDeckType(group))}</span>
+                `;
+                const checkbox = label.querySelector('input');
+                checkbox.addEventListener('change', (e) => {
+                    if (e.target.checked) {
+                        if (!selectedGroups.includes(group)) selectedGroups.push(group);
+                    } else {
+                        selectedGroups = selectedGroups.filter(name => name !== group);
+                    }
+                    saveSelectedGroups();
+                    updateDisplayMode();
+                });
+                container.appendChild(label);
+            });
+            if(document.getElementById('deck-search').value) {
+                filterDecks();
+            }
+        }
+
+        function filterDecks() {
+            const query = document.getElementById('deck-search').value.toLowerCase().replace(/\s+/g, '');
+            const labels = document.querySelectorAll('#deck-selector label');
+            labels.forEach(label => {
+                const groupName = label.querySelector('span').innerText.toLowerCase().replace(/\s+/g, '');
+                if (groupName.includes(query)) {
+                    label.style.display = 'flex';
+                } else {
+                    label.style.display = 'none';
+                }
+            });
+        }
+
+        initGameSelector(); // Populate the dropdown
+        updateDarkModeButton();
+        loadLiveTheme();
+        switchGame(CURRENT_GAME); // Load the saved game (or default SM)
+    </script>
+</body>
+</html>
