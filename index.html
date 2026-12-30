@@ -1193,17 +1193,20 @@
                 });
             }
                 if (results[1].status === 'fulfilled') {
-                    // Inside bootApp(), where you parse results[1] (Birthdays)
-                    bdayData = parseCSV(results[1].value).slice(1).filter(r => r.length >= 4 && r[0]).map(row => ({
-                        type: 'bday',
-                        group: row[0],
-                        name: row[1],
-                        bday: row[2],
-                        from: row[3],
-                        to: row[4],
-                        bonusBirthdayUse: row[5] === 'true' // NEW: Boolean flag
-                    }));
+                    bdayData = parseCSV(results[1].value).slice(1)
+                        .filter(r => r.length >= 4 && r[0])
+                        .map(row => ({
+                            type: 'bday',
+                            group: row[0],
+                            name: row[1],
+                            bday: row[2],
+                            from: row[3],
+                            to: row[4],
+                            bonusBirthdayUse: row[5] === 'true'
+                        }))
+                    .filter(b => b.bonusBirthdayUse); // Filter 1: Only keep enabled birthdays
                 }
+                
                 if (results[2].status === 'fulfilled') {
                     parseCSV(results[2].value).slice(1).forEach(row => {
                         let cards = parseInt(row[0]);
@@ -1227,6 +1230,12 @@
                         if (row[0] && row[2]) groupTypes[row[0].trim()] = row[2].trim().toLowerCase();
                     });
                 }
+
+                const memberSongKeys = new Set();
+                    songData.forEach(s => {
+                        if (s.members) s.members.split(',').forEach(m => memberSongKeys.add(`${s.group}|${m.trim()}`));
+                    });
+                    bdayData = bdayData.filter(b => memberSongKeys.has(`${b.group}|${b.name}`));
 
                 const allGroups = [...songData.map(s => s.group), ...bdayData.map(b => b.group)];
                 uniqueGroups = [...new Set(allGroups)].sort((a, b) => a.localeCompare(b));
