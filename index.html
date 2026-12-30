@@ -1273,44 +1273,40 @@
                             for (let d = 0; d < 7; d++) {
                                 let currentDay = new Date(week.start);
                                 currentDay.setDate(currentDay.getDate() + d);
-                                
-                                // 1. Find Active Birthdays for this Group Today (Must be enabled)
-                                const activeBdays = g.bdays.filter(b => 
-                                    isDateInEvent(currentDay, b.from, b.to) && 
+
+                                // 1. Calculate Birthday Bonus (Always applies if active)
+                                const activeBdays = g.bdays.filter(b =>
+                                    isDateInEvent(currentDay, b.from, b.to) &&
                                     (b.bonusBirthdayUse === true || b.bonusBirthdayUse === 'true')
                                 );
-                                
-                                // 2. Find Active Songs Today
-                                const activeSongs = g.songs.filter(s => isDateInEvent(currentDay, s.from, s.to));
-                                
-                                let bestDailyBonus = 0;
-                                let isStackedToday = false;
+                                // Base bonus from birthdays (e.g., 2% for group, 6% for solo)
+                                const bdayBonus = activeBdays.length * getDeckBonusPerBirthday(g.deckType);
 
-                                if (activeSongs.length > 0) {
-                                    // 3. Check each song to see if it contains a birthday member
+                                // 2. Calculate Song Bonus (Always applies if a song is active)
+                                const activeSongs = g.songs.filter(s => isDateInEvent(currentDay, s.from, s.to));
+                                const songBonus = activeSongs.length > 0 ? 3 : 0;
+
+                                // 3. Check for "True Stack" (Member in Song) for the UI glow
+                                let isStackedToday = false;
+                                if (activeSongs.length > 0 && activeBdays.length > 0) {
                                     activeSongs.forEach(song => {
                                         const membersList = song.members ? song.members.split(',').map(m => m.trim()) : [];
                                         let matchingBdays = 0;
-                                        
                                         activeBdays.forEach(bday => {
-                                            if (membersList.includes(bday.name)) {
-                                                matchingBdays++;
-                                            }
+                                            if (membersList.includes(bday.name)) matchingBdays++;
                                         });
-                                        
-                                        // 3% for song bonus + (matching bdays * deck multiplier)
-                                        let potentialBonus = 3 + (matchingBdays * getDeckBonusPerBirthday(g.deckType));
-                                        
-                                        if (potentialBonus > bestDailyBonus) {
-                                            bestDailyBonus = potentialBonus;
-                                            isStackedToday = (matchingBdays > 0);
-                                        }
+                                        // If at least one active birthday member is in the active song, it's a "Stack"
+                                        if (matchingBdays > 0) isStackedToday = true;
                                     });
                                 }
-                                
-                                if (bestDailyBonus > maxDailyBonus) {
-                                    maxDailyBonus = bestDailyBonus;
-                                    isStacked = isStackedToday;
+
+                                // Total Bonus = Birthday Bonus + Song Bonus
+                                // (e.g., 2% birthday + 3% song = 5% total)
+                                let dailyBonus = bdayBonus + songBonus;
+
+                                if (dailyBonus > maxDailyBonus) {
+                                    maxDailyBonus = dailyBonus;
+                                    isStacked = isStackedToday; // Only glow pink if the member is actually in the song
                                 }
                             }
                             g.totalBonusPercent = maxDailyBonus;
