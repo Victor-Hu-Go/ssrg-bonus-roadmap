@@ -1,0 +1,9 @@
+# Ignore the massive JSON files downloaded from SFTP (we only want the CSVs)
+data/**/*.json
+
+# Ignore Node.js dependencies
+node_modules/
+
+# Ignore OS-specific files
+.DS_Store
+Thumbs.db
