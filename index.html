@@ -1288,8 +1288,11 @@
                                     isDateInEvent(currentDay, b.from, b.to) &&
                                     (b.bonusBirthdayUse === true || b.bonusBirthdayUse === 'true')
                                 );
-                                // Base bonus from birthdays (e.g., 2% for group, 6% for solo)
-                                const bdayBonus = activeBdays.length * getDeckBonusPerBirthday(g.deckType);
+
+                                // For solo artists with multiple card entries (Vocal/Dance/Rhythm),
+                                // each entry gives 2%, not 6%. Total = 3 × 2% = 6%
+                                const bdayBonusPerEntry = g.deckType === 'solo' ? 2 : getDeckBonusPerBirthday(g.deckType);
+                                const bdayBonus = activeBdays.length * bdayBonusPerEntry;
 
                                 // 2. Calculate Song Bonus (Always applies if a song is active)
                                 const activeSongs = g.songs.filter(s => isDateInEvent(currentDay, s.from, s.to));
@@ -1487,17 +1490,26 @@
                                                     ${s.duration ? `<span class="text-[9px] font-mono font-medium text-slate-500 dark:text-slate-400 bg-slate-200/50 dark:bg-slate-700/50 px-1 rounded shrink-0 ${ended ? 'line-through' : ''}">${s.duration}</span>` : ''}
                                                 </div>`;
                                     }).join('')}
-                                    ${g.bdays.map(b => {
-                                        let ended = isEventEnded(b.from, b.to, week.start, week.end);
-                                        const timerHtml = ended ? '' : getEventTimer(b.from, b.to); // Get the timer
+                                    ${(() => {
+                                        // Deduplicate birthdays by name (for solo artists with Vocal/Dance/Rhythm cards)
+                                        const seen = new Set();
+                                        const uniqueBdays = g.bdays.filter(b => {
+                                            if (seen.has(b.name)) return false;
+                                            seen.add(b.name);
+                                            return true;
+                                        });
                                         
-                                        return `<div class="flex justify-between items-center border-l-4 border-emerald-500 bg-emerald-500/10 pl-2.5 py-1 rounded-r ${ended ? 'grayscale opacity-60' : ''}">
-                                                    <div class="flex items-center min-w-0 flex-1">
-                                                        <p class="text-[11px] text-slate-700 dark:text-slate-300 font-medium truncate ${ended ? 'line-through' : ''}">🎂 ${b.name} <span class="text-[9px] text-slate-400 ml-1 opacity-70 font-normal">(${b.from} to ${b.to})</span></p>
-                                                        ${timerHtml}
-                                                    </div>
-                                                </div>`;
-                                    }).join('')}
+                                        return uniqueBdays.map(b => {
+                                            let ended = isEventEnded(b.from, b.to, week.start, week.end);
+                                            const timerHtml = ended ? '' : getEventTimer(b.from, b.to);
+                                            return `<div class="flex justify-between items-center border-l-4 border-emerald-500 bg-emerald-500/10 pl-2.5 py-1 rounded-r ${ended ? 'grayscale opacity-60' : ''}">
+                                                <div class="flex items-center min-w-0 flex-1">
+                                                    <p class="text-[11px] text-slate-700 dark:text-slate-300 font-medium truncate ${ended ? 'line-through' : ''}">🎂 ${b.name} <span class="text-[9px] text-slate-400 ml-1 opacity-70 font-normal">(${b.from} to ${b.to})</span></p>
+                                                    ${timerHtml}
+                                                </div>
+                                            </div>`;
+                                        }).join('');
+                                    })()}
                                 </div>
                             </div>
                         `;
@@ -1596,12 +1608,25 @@
                                                     ${s.duration ? `<span class="text-[9px] font-mono font-medium ${hasBday ? 'text-rose-600 dark:text-rose-300 bg-rose-100/50 dark:bg-rose-900/30' : 'text-slate-500 dark:text-slate-400 bg-slate-200/50 dark:bg-slate-700/50'} px-1 rounded shrink-0 ${ended ? 'line-through' : ''}">${s.duration}</span>` : ''}
                                                 </div>`;
                                     }).join('')}
-                                    ${g.bdays.map(b => {
-                                        let ended = isEventEnded(b.from, b.to, q.start, q.end);
-                                        return `<div class="flex justify-between items-center border-l-4 border-emerald-500 bg-emerald-500/10 pl-2.5 py-1 rounded-r ${ended ? 'grayscale opacity-60' : ''}">
-                                                    <p class="text-[11px] text-slate-700 dark:text-slate-300 font-medium truncate flex-1 ${ended ? 'line-through' : ''}">🎂 ${b.name} <span class="text-[9px] text-slate-400 ml-1 opacity-70 font-normal">(${b.from} to ${b.to})</span></p>
-                                                </div>`;
-                                    }).join('')}
+                                    ${(() => {
+                                        const seen = new Set();
+                                        const uniqueBdays = g.bdays.filter(b => {
+                                            if (seen.has(b.name)) return false;
+                                            seen.add(b.name);
+                                            return true;
+                                        });
+                                        
+                                        return uniqueBdays.map(b => {
+                                            let ended = isEventEnded(b.from, b.to, q.start, q.end);
+                                            const timerHtml = ended ? '' : getEventTimer(b.from, b.to);
+                                            return `<div class="flex justify-between items-center border-l-4 border-emerald-500 bg-emerald-500/10 pl-2.5 py-1 rounded-r ${ended ? 'grayscale opacity-60' : ''}">
+                                                <div class="flex items-center min-w-0 flex-1">
+                                                    <p class="text-[11px] text-slate-700 dark:text-slate-300 font-medium truncate ${ended ? 'line-through' : ''}">🎂 ${b.name} <span class="text-[9px] text-slate-400 ml-1 opacity-70 font-normal">(${b.from} to ${b.to})</span></p>
+                                                    ${timerHtml}
+                                                </div>
+                                            </div>`;
+                                        }).join('');
+                                    })()}
                                 </div>
                             </div>
                         `;
