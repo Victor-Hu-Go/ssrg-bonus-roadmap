@@ -58,7 +58,7 @@ async function syncGame(sftp, pg, game) {
 
     // 1. Download JSON files
     const json = {};
-    const jsonFiles = ['GroupData.json', 'MusicData.json', 'ArtistData.json'];
+    const jsonFiles = ['GroupData.json', 'MusicData.json', 'ArtistData.json', 'LocaleData.json'];
     for (const file of jsonFiles) {
         const localPath = path.join(outDir, file);
         try {
@@ -88,17 +88,32 @@ async function syncGame(sftp, pg, game) {
     const groups = json['GroupData.json'];
     const songs = json['MusicData.json'];
     const artists = json['ArtistData.json'];
+    const locales = json['LocaleData.json'];
+
+    // Pull the English display string for a localeName ID
+    function localeText(code) {
+        if (code == null) return '';
+        const e = locales[String(code)];
+        return (e && e.enUS) ? e.enUS : '';
+    }
+    // Preferred display name = locale enUS, fallback to analyticsData, then Unknown
+    function displayName(id, analytics) {
+        return localeText(id) || analytics || `Unknown_${id}`;
+    }
 
     // Build artist lookup: ID -> { name, bonusBirthdayUse }
     const artistLookup = {};
     for (const [id, data] of Object.entries(artists)) {
         if (data.analyticsData) {
-            artistLookup[id] = { name: data.analyticsData, bonusBirthdayUse: data.bonusBirthdayUse === true };
+            artistLookup[id] = { name: displayName(data.localeName, data.analyticsData), bonusBirthdayUse: data.bonusBirthdayUse === true };
         }
     }
 
     // Helper: Get raw group name
-    const gName = c => groups[String(c)]?.analyticsData || `Unknown_${c}`;
+    const gName = c => {
+        const g = groups[String(c)];
+        return g ? displayName(g.localeName, g.analyticsData) : `Unknown_${c}`;
+    };
 
     // --- NEW HELPER: Get Clean Group Name for Songs ---
     // This strips "_EVENT" or "(EVENT)" so songs merge into the main deck
@@ -152,8 +167,8 @@ async function syncGame(sftp, pg, game) {
             to = msToMMDD(k + 3 * 864e5);
         }
         sCsv += [
-            escapeCSV(getSongGroupName(s.groupData)), // <--- CHANGED: Uses clean name now
-            escapeCSV(s.analyticsData),
+            escapeCSV(getSongGroupName(s.groupData)),
+            escapeCSV(displayName(s.localeName, s.analyticsData)),
             durationMap[String(s.code)] || '',
             s.hardPatternCount || 0,
             s.normalPatternCount || 0,
@@ -176,7 +191,7 @@ async function syncGame(sftp, pg, game) {
         const k = toKSTms(a.bonusBirthday);
         bCsv += [
             escapeCSV(gName(a.group)),
-            escapeCSV(a.analyticsData),
+            escapeCSV(displayName(a.localeName, a.analyticsData)),
             timestampToMMDD(a.bonusBirthday),
             msToMMDD(k - 3 * 864e5),
             msToMMDD(k + 3 * 864e5),
@@ -193,7 +208,7 @@ async function syncGame(sftp, pg, game) {
         
         const cnt = Object.values(artists).filter(a => a.group === g.code && a.artistType !== 4).length;
         grCsv += [
-            escapeCSV(g.analyticsData),
+            escapeCSV(displayName(g.localeName, g.analyticsData)),
             cnt > 0 ? cnt : (g.equipableSlot || 3),
             g.groupType === 0 ? 'solo' : 'group'
         ].join(',') + '\n';
