@@ -11,7 +11,7 @@
         "emblemBuiltInResId": "0",
         "equipableSlot": 3,
         "cardLocaleName": 10000001,
-        "orderIndex": 15,
+        "orderIndex": 14,
         "displayEndAt": null,
         "localeName": 10000001,
         "secondOrderIndex": 0,
@@ -47,7 +47,7 @@
         "emblemBuiltInResId": "2",
         "equipableSlot": 3,
         "cardLocaleName": 10000003,
-        "orderIndex": 35,
+        "orderIndex": 36,
         "displayEndAt": null,
         "localeName": 10000003,
         "secondOrderIndex": 2,
@@ -173,7 +173,7 @@
         "emblemBuiltInResId": "26",
         "equipableSlot": 9,
         "cardLocaleName": 10000010,
-        "orderIndex": 37,
+        "orderIndex": 38,
         "displayEndAt": null,
         "localeName": 10000010,
         "secondOrderIndex": 26,
@@ -299,7 +299,7 @@
         "emblemBuiltInResId": "11",
         "equipableSlot": 3,
         "cardLocaleName": 10000017,
-        "orderIndex": 36,
+        "orderIndex": 37,
         "displayEndAt": null,
         "localeName": 10000017,
         "secondOrderIndex": 11,
@@ -335,7 +335,7 @@
         "emblemBuiltInResId": "6",
         "equipableSlot": 3,
         "cardLocaleName": 10000019,
-        "orderIndex": 20,
+        "orderIndex": 19,
         "displayEndAt": null,
         "localeName": 10000019,
         "secondOrderIndex": 6,
@@ -371,7 +371,7 @@
         "emblemBuiltInResId": "13",
         "equipableSlot": 4,
         "cardLocaleName": 10000021,
-        "orderIndex": 19,
+        "orderIndex": 18,
         "displayEndAt": null,
         "localeName": 10000021,
         "secondOrderIndex": 13,
@@ -479,7 +479,7 @@
         "emblemBuiltInResId": "8",
         "equipableSlot": 3,
         "cardLocaleName": 10000027,
-        "orderIndex": 16,
+        "orderIndex": 15,
         "displayEndAt": null,
         "localeName": 10000027,
         "secondOrderIndex": 8,
@@ -551,10 +551,10 @@
         "emblemBuiltInResId": "31",
         "equipableSlot": 9,
         "cardLocaleName": 10000031,
-        "orderIndex": 33,
+        "orderIndex": 34,
         "displayEndAt": null,
         "localeName": 10000031,
-        "secondOrderIndex": 32,
+        "secondOrderIndex": 31,
         "emblemImage": "images/emblem/j_sk_dctgyhc6.png"
     },
     "32": {
@@ -677,7 +677,7 @@
         "emblemBuiltInResId": "18",
         "equipableSlot": 3,
         "cardLocaleName": 10000038,
-        "orderIndex": 18,
+        "orderIndex": 17,
         "displayEndAt": null,
         "localeName": 10000038,
         "secondOrderIndex": 18,
@@ -950,7 +950,7 @@
         "orderIndex": 12,
         "displayEndAt": null,
         "localeName": 10000053,
-        "secondOrderIndex": 33,
+        "secondOrderIndex": 32,
         "emblemImage": "update/emblem_new/emblem_itzy__motto.png"
     },
     "54": {
@@ -983,7 +983,7 @@
         "emblemBuiltInResId": "9",
         "equipableSlot": 3,
         "cardLocaleName": 10000055,
-        "orderIndex": 28,
+        "orderIndex": 29,
         "displayEndAt": null,
         "localeName": 10000055,
         "secondOrderIndex": 9,
@@ -1001,7 +1001,7 @@
         "emblemBuiltInResId": "14",
         "equipableSlot": 4,
         "cardLocaleName": 10000056,
-        "orderIndex": 21,
+        "orderIndex": 20,
         "displayEndAt": null,
         "localeName": 10000056,
         "secondOrderIndex": 14,
@@ -3704,7 +3704,7 @@
         "orderIndex": 42,
         "displayEndAt": null,
         "localeName": 10000099,
-        "secondOrderIndex": 39,
+        "secondOrderIndex": 37,
         "emblemImage": "images/emblem/xdinary_heroes/emblem_xdinary_heroes_150X60_skyung112.png"
     },
     "208": {
@@ -3917,10 +3917,10 @@
         "emblemBuiltInResId": "38",
         "equipableSlot": 7,
         "cardLocaleName": 10001251,
-        "orderIndex": 31,
+        "orderIndex": 32,
         "displayEndAt": null,
         "localeName": 10001251,
-        "secondOrderIndex": 40,
+        "secondOrderIndex": 38,
         "emblemImage": "update/emblem_new/emblem_nmixx.png"
     },
     "220": {
@@ -4280,7 +4280,7 @@
         "orderIndex": 26,
         "displayEndAt": null,
         "localeName": 10001254,
-        "secondOrderIndex": 28,
+        "secondOrderIndex": 27,
         "emblemImage": "update/emblem_new/emblem_nayeon_261126.png"
     },
     "240": {
@@ -5951,10 +5951,10 @@
         "emblemBuiltInResId": "28",
         "equipableSlot": 3,
         "cardLocaleName": 10001259,
-        "orderIndex": 17,
+        "orderIndex": 16,
         "displayEndAt": null,
         "localeName": 10001259,
-        "secondOrderIndex": 29,
+        "secondOrderIndex": 28,
         "emblemImage": "images/store/230824jihyo/emblem_jihyo.png"
     },
     "333": {
@@ -6257,10 +6257,10 @@
         "emblemBuiltInResId": "39",
         "equipableSlot": 9,
         "cardLocaleName": 10001263,
-        "orderIndex": 29,
+        "orderIndex": 30,
         "displayEndAt": null,
         "localeName": 10001263,
-        "secondOrderIndex": 41,
+        "secondOrderIndex": 39,
         "emblemImage": "update/20250904/emblem/emblem_niziu_250522.png"
     },
     "350": {
@@ -6545,10 +6545,10 @@
         "emblemBuiltInResId": "33",
         "equipableSlot": 4,
         "cardLocaleName": 10001265,
-        "orderIndex": 14,
+        "orderIndex": 13,
         "displayEndAt": null,
         "localeName": 10001265,
-        "secondOrderIndex": 35,
+        "secondOrderIndex": 33,
         "emblemImage": "images/store/20240108_151214/emblem_itzy_born_to_be.png"
     },
     "366": {
@@ -7052,7 +7052,7 @@
         "orderIndex": 27,
         "displayEndAt": null,
         "localeName": 10001267,
-        "secondOrderIndex": 43,
+        "secondOrderIndex": 41,
         "emblemImage": "images/store/20240520_141002/emblem_nexz.png"
     },
     "394": {
@@ -7610,7 +7610,7 @@
         "orderIndex": 39,
         "displayEndAt": null,
         "localeName": 10001269,
-        "secondOrderIndex": 30,
+        "secondOrderIndex": 29,
         "emblemImage": "images/store/20240909_123630/emblem_tzuyu.png"
     },
     "425": {
@@ -7877,7 +7877,7 @@
         "emblemBuiltInResId": "25",
         "equipableSlot": 3,
         "cardLocaleName": 10001271,
-        "orderIndex": 34,
+        "orderIndex": 35,
         "displayEndAt": null,
         "localeName": 10001271,
         "secondOrderIndex": 25,
@@ -8183,10 +8183,10 @@
         "emblemBuiltInResId": "42",
         "equipableSlot": 7,
         "cardLocaleName": 10001273,
-        "orderIndex": 22,
+        "orderIndex": 21,
         "displayEndAt": null,
         "localeName": 10001273,
-        "secondOrderIndex": 44,
+        "secondOrderIndex": 43,
         "emblemImage": "images/store/20250120_145721/emblem_kickflip.png"
     },
     "457": {
@@ -8366,7 +8366,7 @@
         "orderIndex": 43,
         "displayEndAt": null,
         "localeName": 10001275,
-        "secondOrderIndex": 36,
+        "secondOrderIndex": 34,
         "emblemImage": "images/store/20250310_140801/emblem_yeji_.png"
     },
     "467": {
@@ -9338,7 +9338,7 @@
         "orderIndex": 6,
         "displayEndAt": null,
         "localeName": 10001277,
-        "secondOrderIndex": 31,
+        "secondOrderIndex": 30,
         "emblemImage": "update/emblem_new/emblem_chaeyoung_250918.png"
     },
     "521": {
@@ -10238,7 +10238,7 @@
         "orderIndex": 47,
         "displayEndAt": null,
         "localeName": 10001127,
-        "secondOrderIndex": 37,
+        "secondOrderIndex": 35,
         "emblemImage": "update/emblem_new/emblem_yuna_250326.png"
     },
     "571": {
@@ -10307,10 +10307,10 @@
         "emblemBuiltInResId": "43",
         "equipableSlot": 6,
         "cardLocaleName": 10001282,
-        "orderIndex": 23,
+        "orderIndex": 22,
         "displayEndAt": null,
         "localeName": 10001282,
-        "secondOrderIndex": 45,
+        "secondOrderIndex": 44,
         "emblemImage": "update/emblem_new/emblem_KickFlipMy_First_Kick.png"
     },
     "575": {
@@ -11261,10 +11261,10 @@
         "emblemBuiltInResId": "40",
         "equipableSlot": 8,
         "cardLocaleName": 10001284,
-        "orderIndex": 30,
+        "orderIndex": 31,
         "displayEndAt": null,
         "localeName": 10001284,
-        "secondOrderIndex": 42,
+        "secondOrderIndex": 40,
         "emblemImage": "update/emblem_new/emblem_niziu_sour_grape.png"
     },
     "628": {
@@ -11423,7 +11423,7 @@
         "emblemBuiltInResId": "45",
         "equipableSlot": 7,
         "cardLocaleName": 10001288,
-        "orderIndex": 32,
+        "orderIndex": 33,
         "displayEndAt": null,
         "localeName": 10001288,
         "secondOrderIndex": 47,
@@ -11444,7 +11444,7 @@
         "orderIndex": 5,
         "displayEndAt": null,
         "localeName": 10001290,
-        "secondOrderIndex": 38,
+        "secondOrderIndex": 36,
         "emblemImage": "update/emblem_new/emblem_v2_chaeryeong.png"
     },
     "638": {
@@ -11639,10 +11639,10 @@
         "emblemBuiltInResId": null,
         "equipableSlot": 9,
         "cardLocaleName": 10000050,
-        "orderIndex": 38,
+        "orderIndex": 648,
         "displayEndAt": 1798606800000,
         "localeName": 10000050,
-        "secondOrderIndex": 27,
+        "secondOrderIndex": 648,
         "emblemImage": "images/emblem/j_tw.png"
     },
     "649": {
@@ -11657,11 +11657,47 @@
         "emblemBuiltInResId": null,
         "equipableSlot": 5,
         "cardLocaleName": 10000098,
-        "orderIndex": 13,
+        "orderIndex": 649,
         "displayEndAt": 1798606800000,
         "localeName": 10000098,
-        "secondOrderIndex": 34,
+        "secondOrderIndex": 649,
         "emblemImage": "update/emblem_new/emblem_itzy__motto.png"
+    },
+    "650": {
+        "profileGroupName": 10001268,
+        "analyticsData": "NEXZ_EVENT",
+        "bestCardbookImage": "images/store/20240520_141002/cardbook_mybg_nexz.png",
+        "groupType": 1,
+        "code": 650,
+        "integrateCode": null,
+        "displayStartAt": 1798606800000,
+        "emblemIndex": null,
+        "emblemBuiltInResId": null,
+        "equipableSlot": 7,
+        "cardLocaleName": 10001268,
+        "orderIndex": 28,
+        "displayEndAt": 1799298000000,
+        "localeName": 10001268,
+        "secondOrderIndex": 42,
+        "emblemImage": "images/store/20240520_141002/emblem_nexz.png"
+    },
+    "651": {
+        "profileGroupName": 10001283,
+        "analyticsData": "KickFlip (My First Kick)_EVENT",
+        "bestCardbookImage": "update/album/cardbook_mybg_eye_poppin.png",
+        "groupType": 1,
+        "code": 651,
+        "integrateCode": null,
+        "displayStartAt": 1798606800000,
+        "emblemIndex": null,
+        "emblemBuiltInResId": null,
+        "equipableSlot": 6,
+        "cardLocaleName": 10001283,
+        "orderIndex": 23,
+        "displayEndAt": 1799298000000,
+        "localeName": 10001283,
+        "secondOrderIndex": 45,
+        "emblemImage": "update/emblem_new/emblem_KickFlipMy_First_Kick.png"
     },
     "8000": {
         "profileGroupName": 10001279,

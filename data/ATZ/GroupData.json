@@ -4967,6 +4967,24 @@
         "secondOrderIndex": 2202,
         "emblemImage": "update/2026/2607/20260701/GOLDEN_HOUR_Part.5/260701_emblem_golden_hour_part5.png"
     },
+    "22011": {
+        "profileGroupName": 10001022,
+        "analyticsData": "GOLDEN HOUR Part.5 (EVENT)",
+        "bestCardbookImage": "update/2026/2607/20260701/GOLDEN_HOUR_Part.5/cardbook_mybg_bad.png",
+        "groupType": 1,
+        "code": 22011,
+        "integrateCode": null,
+        "displayStartAt": 1798606800000,
+        "emblemIndex": null,
+        "emblemBuiltInResId": null,
+        "equipableSlot": 8,
+        "cardLocaleName": 10001022,
+        "orderIndex": 1502,
+        "displayEndAt": 1799211600000,
+        "localeName": 10001022,
+        "secondOrderIndex": 2202,
+        "emblemImage": "update/2026/2607/20260701/GOLDEN_HOUR_Part.5/260701_emblem_golden_hour_part5.png"
+    },
     "23001": {
         "profileGroupName": 10000023,
         "analyticsData": "GOLDEN HOUR Part.6",

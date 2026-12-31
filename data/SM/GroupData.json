@@ -14416,5 +14416,41 @@
         "localeName": 10002084,
         "secondOrderIndex": 21001,
         "emblemImage": "update/Group/36000_Hearts2Hearts/0_emblem/261007_emblem_hearts2hearts_iconic_heart.png"
+    },
+    "11651": {
+        "profileGroupName": 10800240,
+        "analyticsData": "æspa (EVENT)",
+        "bestCardbookImage": "images/card_book/cardbook_mybg_aespa.png",
+        "groupType": 1,
+        "code": 11651,
+        "integrateCode": null,
+        "displayStartAt": 1798606800000,
+        "emblemIndex": null,
+        "emblemBuiltInResId": null,
+        "equipableSlot": 4,
+        "cardLocaleName": 180402038,
+        "orderIndex": 2,
+        "displayEndAt": 1799211600000,
+        "localeName": 10002049,
+        "secondOrderIndex": 18001,
+        "emblemImage": "update/Group/19000_aespa/0_emblem/emblem_aespa_260603.png"
+    },
+    "11652": {
+        "profileGroupName": 10041001,
+        "analyticsData": "NCT 127 (Blingy) (EVENT)",
+        "bestCardbookImage": "update/Group/41000_NCT_127_Blingy/0_Bestcardbook/cardbook_blingy.png",
+        "groupType": 1,
+        "code": 11652,
+        "integrateCode": null,
+        "displayStartAt": 1798606800000,
+        "emblemIndex": null,
+        "emblemBuiltInResId": null,
+        "equipableSlot": 5,
+        "cardLocaleName": 10041001,
+        "orderIndex": 100,
+        "displayEndAt": 1799211600000,
+        "localeName": 10041001,
+        "secondOrderIndex": 12100,
+        "emblemImage": "images/emblem/nct_127/260916_nct_127_blingy.png"
     }
 }
