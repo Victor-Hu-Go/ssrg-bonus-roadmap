@@ -402,8 +402,8 @@
         function sortByReleaseDate(a, b) {
             if (SONG_SORT_FIELD === 'orderIndex') {
                 // Treat missing/0 as Infinity so they sink to the bottom instead of floating to the top
-                const oa = a.orderIndex || Infinity;
-                const ob = b.orderIndex || Infinity;
+                const oa = a.orderIndex || 0;
+                const ob = b.orderIndex || 0;
                 if (oa !== ob) return oa - ob;   // lower orderIndex = newer = on top
             }
             // Fallback (and the original behavior): newest releaseDate first
