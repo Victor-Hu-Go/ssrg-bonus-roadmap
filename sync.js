@@ -145,7 +145,7 @@ async function syncGame(sftp, pg, game) {
 
     // === songs.csv ===
     // NOTE: We use getSongGroupName() here to merge event songs into the main group
-    let sCsv = 'group,name,duration,hard,normal,easy,monthly,releaseDate,from,to,members\n';
+    let sCsv = 'group,name,duration,hard,normal,easy,monthly,releaseDate,from,to,members,orderIndex\n';
     const validSongs = Object.values(songs)
         .filter(s => !s.isHidden) 
         .sort((a, b) => (b.releaseDate || 0) - (a.releaseDate || 0));
@@ -176,7 +176,8 @@ async function syncGame(sftp, pg, game) {
             s.myrecordQualifyingScore || '',
             timestampToYYYYMMDD(s.releaseDate),
             from, to,
-            escapeCSV(members)
+            escapeCSV(members),
+            s.orderIndex || 0
         ].join(',') + '\n';
     }
     fs.writeFileSync(path.join(outDir, 'songs.csv'), sCsv);
