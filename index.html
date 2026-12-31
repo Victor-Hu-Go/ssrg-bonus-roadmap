@@ -395,10 +395,19 @@
             return 0;
         }
 
+        // Sort field: 'orderIndex' (in-game content order = closest to "updated in game"),
+        // or switch to 'releaseDate' if the in-game new-list doesn't match.
+        const SONG_SORT_FIELD = 'orderIndex';
+
         function sortByReleaseDate(a, b) {
+            if (SONG_SORT_FIELD === 'orderIndex') {
+                const oa = a.orderIndex || 0;
+                const ob = b.orderIndex || 0;
+                if (oa !== ob) return ob - oa;          // higher orderIndex = more recent, on top
+            }
+            // Fallback (and the original behavior): newest releaseDate first
             return getReleaseTimestamp(b.releaseDate) - getReleaseTimestamp(a.releaseDate);
         }
-
         function fspKey(song) { return `${song.group} - ${song.name}`; }
 
         function toggleFSP(song, mode) {
@@ -1188,7 +1197,8 @@
                         releaseDate: row[7],
                         from: row[8],
                         to: row[9],
-                        members: row[10] || ''
+                        members: row[10] || '',
+                        orderIndex: parseInt(row[11]) || 0
                     };
                 });
             }
